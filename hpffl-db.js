@@ -50,11 +50,22 @@
 
   window.HPFFL_DB.status = 'loading';
 
+  // Accounting is additive: if these views are missing or fail, the rest of the
+  // site still loads and the Accounting page simply reports no data.
+  function soft(path) { return get(path).catch(function (e) { console.warn('[HPFFL] ' + path, e); return []; }); }
+
   Promise.all([
     get('franchises?select=*&order=name.asc'),
     get('league_seasons?select=*&order=year.asc'),
     get('seasons?select=*&order=year.desc&limit=5000'),
-    get('photos?select=*,photo_franchises(franchise_id,sort)&order=year.desc&limit=5000')
+    get('photos?select=*,photo_franchises(franchise_id,sort)&order=year.desc&limit=5000'),
+    soft('v_accounting_season?select=*&order=year.desc'),
+    soft('v_accounting_balances?select=*&order=year.desc'),
+    soft('v_dues_status?select=*&order=year.desc'),
+    soft('v_accounting_league_totals?select=*&order=year.desc'),
+    soft('league_fees?select=*&order=kind.asc,amount.desc'),
+    soft('ledger_entries?select=*&kind=in.(side_game_entry,side_game_winnings,winnings_paid)&order=year.desc'),
+    soft('accounting_notes?select=*')
   ]).then(function (res) {
     var fr = res[0], ls = res[1], se = res[2], ph = res[3];
     var nameById = {};
@@ -101,6 +112,12 @@
         sort: p.sort == null ? 0 : +p.sort
       };
     }));
+
+    lock('HPFFL_ACCOUNTING', {
+      season: res[4] || [], balances: res[5] || [],
+      dues: res[6] || [], totals: res[7] || [], fees: res[8] || [],
+      offseason: res[9] || [], notes: res[10] || []
+    });
 
     window.HPFFL_DB.status = 'ready';
     window.dispatchEvent(new CustomEvent('hpffl-data'));
