@@ -1,0 +1,56 @@
+name: ESPN ledger sync
+
+# Nightly: charges $3 per player add and per team in each processed trade.
+# Thursdays: also awards weekly prizes (Team / Player of the Week) for any
+# finished week 1-14, after ESPN's stat corrections.
+# Every run talks to Supabase, so this also keeps the Free Plan project awake
+# (it replaces the old supabase-keepalive workflow).
+
+on:
+  schedule:
+    - cron: '41 10 * * *'      # daily, 10:41 UTC = 4:41 AM Central (5:41 in summer)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Report only, write nothing'
+        type: boolean
+        default: true
+      force_prizes:
+        description: 'Award finished weeks even if it is not Thursday'
+        type: boolean
+        default: false
+
+permissions:
+  actions: write               # lets the job re-enable itself (see first step)
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # GitHub disables scheduled workflows after 60 days without a commit.
+      # Re-enabling on every run resets that clock.
+      - name: Keep this workflow enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable "${{ github.workflow }}" --repo "${{ github.repository }}"
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Sync fees and weekly prizes
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SEASON: '2026'
+          CHARGE_ADDS_FROM: '2026-09-10'   # adds before Week 1 kicks off are free
+        run: |
+          args=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            [ "${{ inputs.dry_run }}" = "true" ] && args="$args --dry-run"
+            [ "${{ inputs.force_prizes }}" = "true" ] && args="$args --force-prizes"
+          fi
+          python scripts/espn_sync.py $args

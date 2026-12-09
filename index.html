@@ -68,6 +68,7 @@ a:hover{color:var(--color-accent-300)}
         </sc-if>
       </div>
       <a href="#" onClick="{{ goGallery }}" aria-current="{{ curGal }}">Gallery</a>
+      <a href="#" onClick="{{ goAcct }}" aria-current="{{ curAcct }}">Accounting</a>
     </div>
   </div>
 </header>
@@ -720,6 +721,227 @@ a:hover{color:var(--color-accent-300)}
 </main>
 </sc-if>
 
+<sc-if value="{{ isAcct }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="League Accounting" style="max-width:1400px;margin:0 auto;padding:40px 40px 0">
+
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-bottom:28px">
+    <div style="flex:1;min-width:0">
+      <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--color-accent);margin-bottom:10px">League Accounting</div>
+      <h1 style="font-size:44px;margin:0 0 8px;letter-spacing:-0.03em">{{ acct.heading }}</h1>
+      <p class="text-muted" style="font-size:13.5px;margin:0;max-width:640px;text-wrap:pretty">{{ acct.sub }}</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px;flex:none">
+      <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-neutral-500);text-align:right">Season</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:420px">
+        <sc-for list="{{ acct.years }}" as="y" hint-placeholder-count="1">
+          <button class="{{ y.cls }}" onClick="{{ y.on }}" style="font-size:11.5px;padding:6px 11px">{{ y.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <sc-if value="{{ acct.empty }}" hint-placeholder-val="{{ false }}">
+    <div class="card elev-sm" style="padding:22px;font-size:13px;color:var(--color-neutral-400);text-wrap:pretty">{{ acct.emptyMsg }}</div>
+  </sc-if>
+
+  <sc-if value="{{ acct.hasData }}" hint-placeholder-val="{{ true }}">
+  <section style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--color-divider);border-radius:var(--radius-md);overflow:hidden;margin-bottom:24px">
+    <sc-for list="{{ acct.stats }}" as="st" hint-placeholder-count="5">
+      <div style="background:var(--color-surface);padding:16px 16px;display:flex;flex-direction:column;gap:6px;min-width:0">
+        <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-neutral-500)">{{ st.label }}</div>
+        <div class="num" style="font-family:var(--font-heading);font-size:clamp(20px,2.2vw,30px);line-height:1;letter-spacing:-0.02em;white-space:nowrap">{{ st.value }}</div>
+        <div style="font-size:11px;color:var(--color-neutral-500);text-wrap:pretty">{{ st.sub }}</div>
+      </div>
+    </sc-for>
+  </section>
+
+  <section class="card elev-sm" style="padding:16px 4px 8px;margin-bottom:24px;min-width:0">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 20px 12px;gap:16px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div role="tablist" style="display:flex;gap:22px;border-bottom:1px solid var(--color-neutral-800)">
+          <sc-for list="{{ acct.tabs }}" as="t" hint-placeholder-count="2">
+            <button role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.on }}" style="{{ t.style }}" style-hover="color:var(--color-text)">{{ t.label }}</button>
+          </sc-for>
+        </div>
+        <div style="font-size:11px;color:var(--color-neutral-500)">{{ acct.tabCaption }}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span style="font-size:11px;color:var(--color-neutral-500)">{{ acct.updated }}</span>
+        <button class="btn btn-ghost" onClick="{{ acct.openRates }}" style="font-size:11.5px;padding:6px 10px;display:flex;align-items:center;gap:6px"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font-size:9px;line-height:1">i</span>Rates &amp; prizes</button>
+      </div>
+    </div>
+
+    <div ref="{{ acct.scrollRef }}" onScroll="{{ acct.onScroll }}" style="overflow:hidden;max-width:100%;scrollbar-color:var(--color-neutral-600) transparent;transition:width 0.45s cubic-bezier(0.2,0.7,0.2,1)">
+    <div style="display:flex;width:max-content">
+    <table class="table" style="font-size:12.5px;width:max-content;flex:none">
+      <thead>
+        <tr>
+          <th data-team="1" style="position:sticky;left:0;z-index:2;background:var(--color-surface);padding-left:16px;padding-right:18px;box-shadow:1px 0 0 var(--color-neutral-800);white-space:nowrap">Team</th>
+          <th style="text-align:right;white-space:nowrap">{{ acct.prevBalLabel }}</th>
+          <th style="text-align:right;white-space:nowrap">Dues</th>
+          <th style="text-align:right;white-space:nowrap">Due by draft</th>
+          <th style="text-align:right;white-space:nowrap">Paid</th>
+          <th data-anchor="in" style="text-align:right;white-space:nowrap;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent);color:var(--color-accent-200)">Pre-season balance</th>
+          <th style="text-align:right;white-space:nowrap">Trades</th>
+          <th style="text-align:right;white-space:nowrap">Acquired</th>
+          <th style="text-align:right;white-space:nowrap">Weekly won</th>
+          <th style="text-align:right;white-space:nowrap">Playoff won</th>
+          <th data-anchor="off" style="text-align:right;white-space:nowrap;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent);color:var(--color-accent-200)">Season end balance</th>
+          <th style="text-align:right;white-space:nowrap">Winnings paid</th>
+          <th style="text-align:right;white-space:nowrap">Commish note</th>
+          <th style="text-align:right;white-space:nowrap">Bowl Pick'em</th>
+          <th style="text-align:right;white-space:nowrap">SB squares entry</th>
+          <th style="text-align:right;white-space:nowrap">SB squares won</th>
+          <th style="text-align:right;white-space:nowrap">NFL Fantasy Playoffs</th>
+          <th style="text-align:right;white-space:nowrap">March Madness</th>
+          <th style="text-align:right;white-space:nowrap;color:var(--color-text);padding-right:16px">Final balance</th>
+        </tr>
+      </thead>
+      <tbody>
+        <sc-for list="{{ acct.rows }}" as="r" hint-placeholder-count="16">
+          <tr>
+            <td style="position:sticky;left:0;z-index:2;background:var(--color-surface);padding-left:16px;padding-right:18px;box-shadow:1px 0 0 var(--color-neutral-800);white-space:nowrap"><button onClick="{{ r.on }}" style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left" style-hover="color:var(--color-accent)">{{ r.team }}</button></td>
+            <td class="num" style="text-align:right;white-space:nowrap"><span style="{{ r.carriedStyle }}">{{ r.carried }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.dues }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.dueDraft }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.paid }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span style="{{ r.startStyle }}">{{ r.start }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.trades }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.acq }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.weekly }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.playoff }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span style="{{ r.balStyle }}">{{ r.balance }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.winPaid }}</td>
+            <td style="white-space:nowrap;text-align:right">
+              <sc-if value="{{ r.hasNote }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ r.openNote }}" style="background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--color-accent-300);cursor:pointer;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;margin-left:auto;text-align:right" style-hover="color:var(--color-accent-200)">{{ r.notePreview }}</button>
+              </sc-if>
+              <sc-if value="{{ r.noNote }}" hint-placeholder-val="{{ true }}">
+                <span style="color:var(--color-neutral-600)">—</span>
+              </sc-if>
+            </td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.bowl }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.sqEntry }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.sqWon }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.nflp }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.mm }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px"><span style="{{ r.endStyle }}">{{ r.ending }}</span></td>
+          </tr>
+        </sc-for>
+      </tbody>
+      <tfoot>
+        <tr style="border-top:1px solid var(--color-neutral-700)">
+          <td style="position:sticky;left:0;z-index:2;background:var(--color-surface);padding-left:16px;padding-right:18px;box-shadow:1px 0 0 var(--color-neutral-800);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-neutral-400)">Totals</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.carried }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.dues }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.dueDraft }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.paid }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)">{{ acct.tot.start }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.trades }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.acq }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.weekly }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.playoff }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)">{{ acct.tot.balance }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.winPaid }}</td>
+          <td></td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.bowl }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.sqEntry }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.sqWon }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.nflp }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.mm }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px">{{ acct.tot.ending }}</td>
+        </tr>
+      </tfoot>
+    </table>
+    </div>
+    </div>
+
+    <div style="padding:12px 20px 8px;font-size:11px;color:var(--color-neutral-600);text-wrap:pretty">{{ acct.footNote }}</div>
+  </section>
+
+  <section class="card elev-sm" style="padding:20px 4px 8px;margin-bottom:24px">
+    <div style="padding:0 20px 14px">
+      <h4 style="margin:0">Season by season</h4>
+      <div style="font-size:11px;color:var(--color-neutral-500)">{{ acct.totalsCaption }}</div>
+    </div>
+    <div style="overflow:auto">
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="padding-left:16px">Season</th>
+          <th style="text-align:right;white-space:nowrap">Dues charged</th>
+          <th style="text-align:right;white-space:nowrap">Collected</th>
+          <th style="text-align:right;white-space:nowrap">Activity fees</th>
+          <th style="text-align:right;white-space:nowrap">Weekly prizes</th>
+          <th style="text-align:right;white-space:nowrap">Playoff prizes</th>
+          <th style="text-align:right;padding-right:16px;white-space:nowrap">Outstanding</th>
+        </tr>
+      </thead>
+      <tbody>
+        <sc-for list="{{ acct.totals }}" as="t" hint-placeholder-count="1">
+          <tr>
+            <td class="num" style="padding-left:16px;white-space:nowrap"><button onClick="{{ t.on }}" style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer" style-hover="color:var(--color-accent)">{{ t.year }}</button></td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ t.dues }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ t.collected }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ t.activity }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ t.weekly }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ t.playoff }}</td>
+            <td class="num" style="text-align:right;padding-right:16px;white-space:nowrap">{{ t.outstanding }}</td>
+          </tr>
+        </sc-for>
+      </tbody>
+    </table>
+    </div>
+  </section>
+  </sc-if>
+
+</main>
+</sc-if>
+
+<sc-if value="{{ acct.ratesOpen }}" hint-placeholder-val="{{ false }}">
+  <div class="dialog-backdrop" onClick="{{ acct.closeRates }}" style="position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:40px">
+    <div class="dialog elev-lg" role="dialog" aria-label="Rates and prizes" onClick="{{ acct.stop }}" style="width:min(560px,92vw);max-height:86vh;overflow:auto;padding:24px 26px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px">
+        <div>
+          <h3 class="dialog-title" style="margin:0 0 2px">Rates &amp; prizes</h3>
+          <div style="font-size:11.5px;color:var(--color-neutral-500)">What things cost, and what they pay</div>
+        </div>
+        <button class="btn btn-ghost btn-icon" onClick="{{ acct.closeRates }}" aria-label="Close" style="font-size:16px;line-height:1">×</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px 32px">
+        <sc-for list="{{ acct.rateGroups }}" as="g" hint-placeholder-count="4">
+          <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+            <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-accent-300)">{{ g.title }}</div>
+            <sc-for list="{{ g.rows }}" as="f" hint-placeholder-count="3">
+              <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline">
+                <span style="font-size:12.5px;color:var(--color-neutral-300)">{{ f.label }}</span>
+                <span class="num" style="font-size:12px">{{ f.amount }}</span>
+              </div>
+            </sc-for>
+            <div style="font-size:11px;color:var(--color-neutral-500);text-wrap:pretty">{{ g.note }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ acct.noteOpen }}" hint-placeholder-val="{{ false }}">
+  <div class="dialog-backdrop" onClick="{{ acct.closeNote }}" style="position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:40px">
+    <div class="dialog elev-lg" role="dialog" aria-label="Commish note" onClick="{{ acct.stop }}" style="width:min(480px,92vw);max-height:86vh;overflow:auto;padding:24px 26px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px">
+        <div>
+          <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-accent-300);margin-bottom:4px">Commish note</div>
+          <h3 class="dialog-title" style="margin:0">{{ acct.note.team }}</h3>
+          <div style="font-size:11.5px;color:var(--color-neutral-500)">{{ acct.note.meta }}</div>
+        </div>
+        <button class="btn btn-ghost btn-icon" onClick="{{ acct.closeNote }}" aria-label="Close" style="font-size:16px;line-height:1">×</button>
+      </div>
+      <p style="margin:0;font-size:13.5px;line-height:1.55;color:var(--color-neutral-200);white-space:pre-wrap;text-wrap:pretty">{{ acct.note.text }}</p>
+    </div>
+  </div>
+</sc-if>
+
 <sc-if value="{{ lightbox.open }}" hint-placeholder-val="{{ false }}">
   <div class="dialog-backdrop" onClick="{{ lightbox.close }}" style="position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:40px">
     <div class="dialog elev-lg" onClick="{{ lightbox.stop }}" style="max-width:min(1100px,92vw);width:100%;padding:0;overflow:hidden;position:relative">
@@ -787,6 +1009,7 @@ class Component extends DCLogic {
     else this.syncRoute();
   }
   routeFor(s) {
+    if (s.screen === 'accounting') return '#/accounting';
     if (s.screen === 'gallery') return '#/gallery';
     if (s.screen === 'team') return s.teamId ? '#/team/' + encodeURIComponent(s.teamId) : '#/team';
     return '#/';
@@ -795,6 +1018,7 @@ class Component extends DCLogic {
     const h = (location.hash || '').replace(/^#\/?/, '');
     if (!h) return { screen: 'dashboard' };
     const parts = h.split('/');
+    if (parts[0] === 'accounting') return { screen: 'accounting' };
     if (parts[0] === 'gallery') return { screen: 'gallery' };
     if (parts[0] === 'team') {
       const name = parts[1] ? decodeURIComponent(parts[1]) : null;
@@ -810,9 +1034,93 @@ class Component extends DCLogic {
   componentDidUpdate(prev) {
     if (prev.screen !== this.state.screen || prev.teamId !== this.state.teamId) this.syncRoute();
     requestAnimationFrame(() => this.measureStrip());
+    if (this._ledger && this._ledgerYear !== this.state.acctYear) { this._ledgerYear = this.state.acctYear; requestAnimationFrame(() => this.measureLedger()); }
   }
-  componentWillUnmount() { if (this.timer) clearInterval(this.timer); if (this.photoTimer) clearInterval(this.photoTimer); window.removeEventListener('resize', this.onResize); window.removeEventListener('popstate', this.onRoute); window.removeEventListener('hashchange', this.onRoute); document.removeEventListener('keydown', this.onKey); document.removeEventListener('mousedown', this.onDocDown); window.removeEventListener('hpffl-data', this._onData); }
+  componentWillUnmount() {
+    if (this._ledgerRO) this._ledgerRO.disconnect(); if (this.timer) clearInterval(this.timer); if (this.photoTimer) clearInterval(this.photoTimer); window.removeEventListener('resize', this.onResize); window.removeEventListener('popstate', this.onRoute); window.removeEventListener('hashchange', this.onRoute); document.removeEventListener('keydown', this.onKey); document.removeEventListener('mousedown', this.onDocDown); window.removeEventListener('hpffl-data', this._onData); }
 
+  ledgerRef = el => {
+    if (this._ledger === el) return;
+    if (this._ledgerRO) { this._ledgerRO.disconnect(); this._ledgerRO = null; }
+    this._ledger = el;
+    if (el && el.parentElement && typeof ResizeObserver !== 'undefined') {
+      this._ledgerRO = new ResizeObserver(() => this.goLedgerTab(this.state.acctTab || 'draft', true));
+      this._ledgerRO.observe(el.parentElement);
+    }
+    if (el) requestAnimationFrame(() => this.goLedgerTab(this.state.acctTab || 'draft', true));
+  };
+  // Each view is a window onto one wide table: the Team column stays pinned and
+  // the window clips to that section. The shared balance columns are both the
+  // last column of one view and the first of the next.
+  ledgerAvail() {
+    const p = this._ledger && this._ledger.parentElement; if (!p) return 0;
+    const cs = getComputedStyle(p);
+    return p.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  }
+  ledgerSection(k) {
+    const el = this._ledger; if (!el) return null;
+    const tb = el.querySelector('table'), team = el.querySelector('[data-team]');
+    const inA = el.querySelector('[data-anchor="in"]'), offA = el.querySelector('[data-anchor="off"]');
+    if (!tb || !team || !inA || !offA) return null;
+    const tw = team.offsetWidth;
+    const L = k === 'off' ? offA.offsetLeft : (k === 'in' ? inA.offsetLeft : tw);
+    const R = k === 'off' ? tb.offsetWidth : (k === 'in' ? offA.offsetLeft + offA.offsetWidth : inA.offsetLeft + inA.offsetWidth);
+    return { left: L - tw, width: tw + (R - L) };
+  }
+  measureLedger() { this.goLedgerTab(this.state.acctTab || 'draft', true); }
+  // Widen the active section's columns so a narrow view still fills the card.
+  stretchLedger(k) {
+    const el = this._ledger; if (!el || !el.parentElement) return;
+    const ths = Array.from(el.querySelectorAll('thead th'));
+    ths.forEach(th => { th.style.minWidth = ''; });
+    const sec = this.ledgerSection(k); if (!sec) return;
+    const extra = this.ledgerAvail() - sec.width;
+    if (extra <= 1) return;
+    const iIn = ths.indexOf(el.querySelector('[data-anchor="in"]')), iOff = ths.indexOf(el.querySelector('[data-anchor="off"]'));
+    const span = k === 'off' ? [iOff, ths.length - 1] : (k === 'in' ? [iIn, iOff] : [1, iIn]);
+    const cols = ths.slice(span[0], span[1] + 1);
+    const base = cols.map(th => th.offsetWidth), per = extra / cols.length;
+    cols.forEach((th, i) => { th.style.minWidth = (base[i] + per) + 'px'; });
+  }
+  goLedgerTab(k, instant) {
+    if (this.state.acctTab !== k) this.setState({ acctTab: k });
+    const el = this._ledger;
+    if (!el) return;
+    // A resize-driven refit must not interrupt a slide in progress.
+    if (instant && this._ledgerAnim) return;
+    this.stretchLedger(k);
+    const sec = this.ledgerSection(k);
+    if (!sec) return;
+    const max = this.ledgerAvail() || sec.width;
+    const over = sec.width > max + 1;
+    el.style.overflowX = over ? 'auto' : 'hidden';
+    el.style.paddingBottom = over ? '6px' : '0';
+    const w = Math.min(sec.width, max);
+    if (instant) { const t = el.style.transition; el.style.transition = 'none'; el.style.width = w + 'px'; el.offsetWidth; el.style.transition = t; }
+    else el.style.width = w + 'px';
+    // Scroll range for an over-wide section, measured against the real viewport.
+    const range = () => [sec.left, over ? Math.max(sec.left, sec.left + sec.width - el.clientWidth) : sec.left];
+    this._ledgerRange = range();
+    if (instant) { el.scrollLeft = sec.left; return; }
+    // Tween scrollLeft by hand: native smooth scroll gets cancelled by the
+    // concurrent width transition.
+    if (this._ledgerAnim) cancelAnimationFrame(this._ledgerAnim);
+    const from = el.scrollLeft, to = sec.left, t0 = performance.now(), dur = 450;
+    const ease = x => 1 - Math.pow(1 - x, 3);
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      el.scrollLeft = from + (to - from) * ease(p);
+      if (p < 1) this._ledgerAnim = requestAnimationFrame(step);
+      else { this._ledgerAnim = null; el.scrollLeft = to; this._ledgerRange = range(); }
+    };
+    this._ledgerAnim = requestAnimationFrame(step);
+  }
+  onLedgerScroll = () => {
+    if (this._ledgerAnim) return;
+    const el = this._ledger, r = this._ledgerRange; if (!el || !r) return;
+    if (el.scrollLeft < r[0] - 1) el.scrollLeft = r[0];
+    else if (el.scrollLeft > r[1] + 1) el.scrollLeft = r[1];
+  };
   stripRef = el => { this._strip = el; if (el) requestAnimationFrame(() => this.measureStrip()); };
   measureStrip() {
     const el = this._strip;
@@ -851,7 +1159,10 @@ class Component extends DCLogic {
     this.fById = {}; D.franchises.forEach(f => { this.fById[f.id] = f; });
     Object.keys(D.champs).forEach(y => { const f = this.fById[D.champs[y]]; if (f) this.champs[y] = f.name; });
     this.leagueSeasons = D.leagueSeasons;
-    this.seasonYears = D.leagueSeasons.filter(s => s.year !== 1995).map(s => s.year);
+    // A league season only counts toward competition stats once it has games or
+    // a champion — 2026 exists for the accounting ledger but has not been played.
+    const played = {}; D.seasons.forEach(s => { played[s.y] = true; });
+    this.seasonYears = D.leagueSeasons.filter(s => s.year !== 1995 && (played[s.year] || D.champs[s.year])).map(s => s.year);
 
     this.franchises = D.franchises.map(f => {
       const rs = D.seasons.filter(s => s.fid === f.id);
@@ -1014,6 +1325,155 @@ class Component extends DCLogic {
     }));
   }
 
+  money(n, opts) {
+    const o = opts || {};
+    const v = Math.round((+n || 0) * 100) / 100;
+    if (!v && o.dash) return '—';
+    const s = '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return v < 0 ? '-' + s : s;
+  }
+  buildAcct() {
+    const A = (typeof window !== 'undefined' && window.HPFFL_ACCOUNTING) || null;
+    const S = this.state;
+    const sel = n => () => this.setState({ acctYear: n }, () => this.scrollTop());
+    if (!A || !A.balances || !A.balances.length) {
+      return {
+        heading: 'League ledger', years: [], empty: true, hasData: false,
+        emptyMsg: 'No accounting data has been loaded yet. Dues, transaction fees and prize money appear here once a season ledger is in the database.',
+        sub: 'Dues, transaction fees, weekly prizes and playoff money, per season.',
+        tabs: [], rows: [], tot: {}, stats: [], rateGroups: [], totals: [], ratesOpen: false, noteOpen: false, note: {}
+      };
+    }
+    const years = Array.from(new Set(A.balances.map(b => +b.year))).sort((a, b) => b - a);
+    const year = years.indexOf(+S.acctYear) >= 0 ? +S.acctYear : years[0];
+    const bal = A.balances.filter(b => +b.year === year);
+    const seasonBy = {}; (A.season || []).filter(s => +s.year === year).forEach(s => { seasonBy[s.franchise_id] = s; });
+    const duesBy = {}; (A.dues || []).filter(d => +d.year === year).forEach(d => { duesBy[d.franchise_id] = d; });
+
+    const m = (v, dash) => this.money(v, { dash: dash !== false });
+    const tone = v => ({ color: v > 0.004 ? 'var(--color-text)' : (v < -0.004 ? 'var(--color-accent-300)' : 'var(--color-neutral-600)') });
+    const goTeam = name => () => this.setState({ screen: 'team', teamId: name }, () => this.scrollTop());
+    const side = {}; const payouts = [];
+    (A.offseason || []).filter(e => +e.year === year).forEach(e => {
+      const k = e.franchise_id, x = side[k] || (side[k] = { entry: 0, paid: 0, college_bowl_pickem: 0, super_bowl_squares: 0, nfl_fantasy_playoffs: 0, march_madness: 0, other: 0 });
+      const amt = +e.amount || 0;
+      if (e.kind === 'side_game_entry') x.entry += amt;
+      else if (e.kind === 'winnings_paid') { x.paid += amt; payouts.push({ fid: k, desc: e.description || 'Winnings paid', date: e.entry_date || e.date || e.created_at || '', amount: amt }); }
+      else if (e.kind === 'side_game_winnings') x[e.side_game || 'other'] += -amt;
+    });
+    const T = { carried: 0, dues: 0, dueDraft: 0, paid: 0, start: 0, trades: 0, acq: 0, weekly: 0, playoff: 0, waived: 0, balance: 0, winPaid: 0, bowl: 0, sqEntry: 0, sqWon: 0, nflp: 0, mm: 0, ending: 0 };
+    const nameOf = {};
+    const calc = bal.slice().sort((p, q) => String(p.franchise).localeCompare(String(q.franchise))).map(b => {
+      const s = seasonBy[b.franchise_id] || {}, x = side[b.franchise_id] || {};
+      nameOf[b.franchise_id] = b.franchise;
+      const v = {};
+      v.carried = (+b.opening_balance || 0) + (+s.carryover || 0);
+      v.dues = +s.dues || 0; v.dueDraft = v.carried + v.dues; v.paid = +s.paid || 0; v.start = v.dueDraft - v.paid;
+      v.trades = +s.trade_fees || 0; v.acq = +s.acq_fees || 0;
+      v.weekly = +s.weekly_prizes || 0; v.playoff = +s.playoff_prizes || 0; v.waived = +s.adjustments || 0;
+      v.balance = v.start + v.trades + v.acq - v.weekly - v.playoff + v.waived;
+      v.winPaid = +s.winnings_paid || x.paid || 0;
+      v.bowl = x.college_bowl_pickem || 0; v.sqEntry = +s.side_game_entries || x.entry || 0; v.sqWon = x.super_bowl_squares || 0;
+      v.nflp = x.nfl_fantasy_playoffs || 0; v.mm = x.march_madness || 0;
+      v.ending = +b.ending_balance || 0;
+      Object.keys(T).forEach(k => { T[k] += v[k]; });
+      return { b, v };
+    });
+    const noteBy = {}; (A.notes || []).filter(n => +n.year === year).forEach(n => { noteBy[n.franchise_id] = n; });
+    const rows = calc.map(({ b, v }) => {
+      const n = noteBy[b.franchise_id], text = n && n.note ? String(n.note) : '';
+      return {
+        team: b.franchise, on: goTeam(b.franchise),
+        carried: m(v.carried, false), carriedStyle: tone(v.carried),
+        dues: m(v.dues), dueDraft: m(v.dueDraft, false), paid: m(v.paid),
+        start: m(v.start, false), startStyle: tone(v.start),
+        trades: m(v.trades), acq: m(v.acq), weekly: m(v.weekly), playoff: m(v.playoff),
+        balance: m(v.balance, false), balStyle: tone(v.balance),
+        winPaid: m(v.winPaid),
+        hasNote: !!text, noNote: !text, notePreview: text.length > 28 ? text.slice(0, 27) + '…' : text,
+        openNote: () => this.setState({ acctNote: { team: b.franchise, text, meta: year + ' off-season' + (n && n.updated_at ? ' · ' + String(n.updated_at).slice(0, 10) : '') } }),
+        bowl: m(v.bowl), sqEntry: m(v.sqEntry), sqWon: m(v.sqWon), nflp: m(v.nflp), mm: m(v.mm),
+        ending: m(v.ending, false), endStyle: tone(v.ending)
+      };
+    });
+    const tot = {}; Object.keys(T).forEach(k => { tot[k] = m(T[k], false); });
+
+    const fees = (A.fees || []).filter(f => f.effective_to == null);
+    const pick = kinds => fees.filter(f => kinds.indexOf(f.kind) >= 0).sort((p, q) => (kinds.indexOf(p.kind) - kinds.indexOf(q.kind)) || (+q.amount - +p.amount));
+    const row = f => ({ label: f.label, amount: this.money(f.amount) });
+    const contestFee = fees.filter(f => f.kind === 'side_game_prize' || (f.kind === 'side_game_entry' && /contest/i.test(f.label)))[0];
+    const contestAmt = contestFee ? this.money(contestFee.amount) : '$200.00';
+    const sqFees = fees.filter(f => f.kind === 'squares_entry' || f.kind === 'squares_prize');
+    const tab = ['draft', 'in', 'off'].indexOf(S.acctTab) >= 0 ? S.acctTab : 'draft';
+    const tabStyle = on => ({ background: 'none', border: 0, borderBottom: '2px solid ' + (on ? 'var(--color-accent)' : 'transparent'), marginBottom: '-1px', padding: '0 0 9px', font: 'inherit', fontSize: '15px', fontWeight: 500, cursor: 'pointer', color: on ? 'var(--color-text)' : 'var(--color-neutral-500)' });
+    const pays = payouts.map(p => ({ team: nameOf[p.fid] || '—', desc: p.desc, date: p.date ? String(p.date).slice(0, 10) : '', amount: this.money(p.amount) }));
+
+    return {
+      heading: year + ' league ledger',
+      sub: 'Dues, transaction fees and prize money in season; side contests and payouts in the off-season. Positive balance means the franchise owes the league.',
+      empty: false, hasData: true, emptyMsg: '',
+      years: years.map(y => ({
+        label: String(y), cls: 'btn ' + (y === year ? 'btn-primary' : 'btn-secondary'), on: sel(y)
+      })),
+      yearLabel: String(year),
+      tabs: [['draft', 'Draft activity'], ['in', 'In-season'], ['off', 'Off-season']].map(([k, label]) => ({
+        label, sel: tab === k ? 'true' : 'false', style: tabStyle(tab === k), on: () => this.goLedgerTab(k)
+      })),
+      scrollRef: this.ledgerRef, onScroll: this.onLedgerScroll,
+      prevBalLabel: (year - 1) + ' balance',
+      tabCaption: {
+        draft: (year - 1) + ' final balance carried in, plus dues, settled by the draft',
+        in: 'Trades, acquisitions, weekly prizes (weeks 1–14) and playoff payouts',
+        off: "Winnings paid, College Bowl Pick'em, Super Bowl squares, NFL Fantasy Playoffs and March Madness"
+      }[tab],
+      updated: '',
+      rows, tot,
+      stats: (() => {
+        const owing = calc.filter(c => c.v.ending > 0.004);
+        const owed = owing.reduce((a, c) => a + c.v.ending, 0);
+        return [
+          { label: 'Dues collected', value: this.money(T.paid), sub: T.dues ? 'of ' + this.money(T.dues) + ' charged' : 'no dues charged' },
+          { label: 'Transaction fees', value: this.money(T.trades + T.acq), sub: this.money(T.trades) + ' trades · ' + this.money(T.acq) + ' acquisitions' },
+          { label: 'Weekly prizes', value: this.money(T.weekly), sub: 'awarded, weeks 1–14' },
+          { label: 'Playoff prizes', value: this.money(T.playoff), sub: T.playoff ? 'awarded' : 'not yet awarded' },
+          { label: 'Outstanding balance', value: this.money(owed), sub: owing.length ? owing.length + (owing.length === 1 ? ' franchise owes' : ' franchises owe') : 'everyone is square' }
+        ];
+      })(),
+      footNote: {
+        draft: (year - 1) + ' balance is last season’s final balance. Pre-season balance = due by draft − paid.',
+        in: 'Season end balance = pre-season balance + trades + acquisitions − prizes won. The Chihuahua Bowl winner’s transaction fees are waived.',
+        off: 'Contest winnings reduce the balance; winnings paid and squares entries add to it. Final balance carries into next season. Click a commish note to read it.'
+      }[tab],
+      noteOpen: !!S.acctNote, note: S.acctNote || { team: '', text: '', meta: '' },
+      closeNote: () => this.setState({ acctNote: null }),
+      ratesOpen: !!S.ratesOpen,
+      openRates: () => this.setState({ ratesOpen: true }),
+      closeRates: () => this.setState({ ratesOpen: false }),
+      stop: e => e.stopPropagation(),
+      rateGroups: [
+        { title: 'In-season fees', rows: pick(['dues', 'acq_fee', 'trade_fee']).map(row), note: 'Dues are settled by the draft; the commissioner is exempt.' },
+        { title: 'Weekly prizes', rows: [{ label: 'Team of the week', amount: '$50.00' }, { label: 'Player of the week', amount: '$50.00' }], note: 'Regular season only, weeks 1–14.' },
+        { title: 'Season-end prizes', rows: pick(['playoff_prize']).map(row).concat([{ label: 'Chihuahua Bowl winner', amount: 'Fees waived' }]), note: '' },
+        { title: 'Off-season contests', rows: [
+            { label: "College Bowl Pick'em", amount: contestAmt },
+            { label: 'NFL Fantasy Playoffs', amount: contestAmt },
+            { label: 'March Madness bracket', amount: contestAmt }
+          ].concat(sqFees.length ? sqFees.map(row) : [{ label: 'Super Bowl squares', amount: 'Entry + payout' }]),
+          note: 'Each contest pays its winner. Squares charge an entry and pay out by quarter.' }
+      ],
+      totalsCaption: (A.totals || []).length === 1 ? 'One season on record so far' : (A.totals || []).length + ' seasons on record',
+      totals: (A.totals || []).slice().sort((a, b) => b.year - a.year).map(t => ({
+        year: t.year,
+        dues: this.money(t.dues, { dash: true }),
+        collected: this.money(t.collected, { dash: true }),
+        activity: this.money(t.activity_fees, { dash: true }),
+        weekly: this.money(t.weekly_prizes, { dash: true }),
+        playoff: this.money(t.playoff_prizes, { dash: true }),
+        outstanding: this.money(t.outstanding),
+        on: sel(+t.year)
+      }))
+    };
+  }
   photoManifest() {
     const raw = (typeof window !== 'undefined' && window.HPFFL_PHOTOS) || [];
     if (this._photos && this._photosRaw === raw) return this._photos;
@@ -1185,7 +1645,7 @@ class Component extends DCLogic {
     const metric = P.gridMetric || 'championships';
     const era = S.era;
     const eraLabels = { all: 'All-time', paper: 'Paper 93–02', fanstar: 'Fanstar 03–13', espn: 'ESPN 14–25' };
-    if (!this.ready) return { isDash: true, isTeam: false, isGallery: false, headerStats: [], standings: [], standingsCaption: 'Loading league database…', lightbox: { open: false, teams: [] } };
+    if (!this.ready) return { isDash: true, isTeam: false, isGallery: false, isAcct: false, acct: this.buildAcct(), headerStats: [], standings: [], standingsCaption: 'Loading league database…', lightbox: { open: false, teams: [] } };
 
     const bounds = { all: [1993, 2025], paper: [1993, 2002], fanstar: [2003, 2013], espn: [2014, 2025] }[era];
     const inEra = y => y >= bounds[0] && y <= bounds[1];
@@ -1619,11 +2079,13 @@ class Component extends DCLogic {
     }
 
     return {
-      isDash: S.screen === 'dashboard', isTeam: S.screen === 'team', isGallery: S.screen === 'gallery',
-      curDash: S.screen === 'dashboard' ? 'page' : null, curTeam: S.screen === 'team' ? 'page' : null, curGal: S.screen === 'gallery' ? 'page' : null,
+      isDash: S.screen === 'dashboard', isTeam: S.screen === 'team', isGallery: S.screen === 'gallery', isAcct: S.screen === 'accounting',
+      acct: this.buildAcct(),
+      curDash: S.screen === 'dashboard' ? 'page' : null, curTeam: S.screen === 'team' ? 'page' : null, curGal: S.screen === 'gallery' ? 'page' : null, curAcct: S.screen === 'accounting' ? 'page' : null,
       goDash: e => { e.preventDefault(); this.setState({ screen: 'dashboard' }); },
       goTeam: e => { e.preventDefault(); this.setState({ screen: 'team' }, () => this.scrollTop()); },
       goGallery: e => { e.preventDefault(); this.setState({ screen: 'gallery' }); },
+      goAcct: e => { e.preventDefault(); this.setState({ screen: 'accounting' }, () => this.scrollTop()); },
       goGalleryTeam: e => { e.preventDefault(); this.setState({ screen: 'gallery', galleryYears: [], galleryTeams: [f.name] }, () => this.scrollTop()); },
       teamId: f.name,
       teamMenuOpen: S.teamMenu,
