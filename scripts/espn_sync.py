@@ -7,11 +7,12 @@ Every run:
   * Trade fees: $3 to each team in a processed (upheld) trade. Vetoed and
     declined trades cost nothing.
 
-On Thursdays (America/Chicago), or with --force-prizes:
+Any day except Tuesday and Wednesday (America/Chicago), or with --force-prizes:
   * Weekly prizes for every finished week 1-14 not yet awarded:
     Team of the Week (highest team score) and Player of the Week (highest
     scoring starter, team defenses included), $50 each, split evenly on ties.
-    Thursday leaves time for ESPN's stat corrections.
+    Waiting until Thursday leaves time for ESPN's stat corrections; allowing
+    Thursday through Monday means a missed run is caught up the next day.
 
 Every row carries an external_id, unique in the database, so re-sending
 everything is harmless: rows already there are skipped. That also makes the
@@ -251,7 +252,7 @@ def clean(rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="report only, write nothing")
-    ap.add_argument("--force-prizes", action="store_true", help="award finished weeks even if today isn't Thursday")
+    ap.add_argument("--force-prizes", action="store_true", help="award finished weeks even on a Tuesday or Wednesday")
     a = ap.parse_args()
 
     if not a.dry_run and not SERVICE_KEY:
@@ -266,8 +267,8 @@ def main():
     fees, free_pre = fee_rows(fetch_transactions(latest + 1), teams)
 
     prizes, prize_ledger = [], []
-    thursday = dt.datetime.now(TZ).weekday() == 3
-    if thursday or a.force_prizes:
+    prize_day = dt.datetime.now(TZ).weekday() not in (1, 2)   # not Tuesday / Wednesday
+    if prize_day or a.force_prizes:
         awarded = {r["week"] for r in sb_get(f"weekly_prizes?select=week&year=eq.{SEASON}", key) or []}
         for w in PRIZE_WEEKS:
             if w in awarded or w > latest:
@@ -279,7 +280,7 @@ def main():
             prizes += r[0]
             prize_ledger += r[1]
     else:
-        print("Weekly prizes: not Thursday, skipped (use --force-prizes)")
+        print("Weekly prizes: Tuesday/Wednesday, waiting for stat corrections (use --force-prizes)")
 
     # ── report ──
     tot = defaultdict(lambda: {"trades": 0.0, "acq": 0.0, "weekly": 0.0})
