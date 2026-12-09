@@ -245,6 +245,16 @@ def prize_row(teams, week, prize, espn_team, ways, points, player_id, player):
 
 # ───────────────────────── main ─────────────────────────
 
+def record_run(key):
+    """Stamp this run's time in sync_status (shown as "Last updated" on the Accounting page)."""
+    h = sb_headers(key)
+    h["Prefer"] = "resolution=merge-duplicates,return=minimal"
+    row = {"job": "espn-sync",
+           "last_run_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+           "trigger": os.environ.get("GITHUB_EVENT_NAME", "manual")}
+    http(f"{SUPABASE_URL}/rest/v1/sync_status?on_conflict=job", [row], headers=h)
+
+
 def clean(rows):
     return [{k: v for k, v in r.items() if not k.startswith("_")} for r in rows]
 
@@ -308,6 +318,7 @@ def main():
     sb_insert("ledger_entries", clean(fees), key)
     sb_insert("weekly_prizes", clean(prizes), key)
     sb_insert("ledger_entries", clean(prize_ledger), key)
+    record_run(key)
     print("\nWritten. Rows that were already there were skipped.")
 
 

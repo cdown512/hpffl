@@ -775,7 +775,7 @@ a:hover{color:var(--color-accent-300)}
         </div>
         <div style="font-size:11px;color:var(--color-neutral-500)">{{ acct.tabCaption }}</div>
       </div>
-      <div style="display:flex;align-items:center;gap:14px">
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
         <span style="font-size:11px;color:var(--color-neutral-500)">{{ acct.updated }}</span>
         <button class="btn btn-ghost" onClick="{{ acct.openRates }}" style="font-size:11.5px;padding:6px 10px;display:flex;align-items:center;gap:6px"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font-size:9px;line-height:1">i</span>Rates &amp; prizes</button>
       </div>
@@ -1442,7 +1442,10 @@ class Component extends DCLogic {
         in: 'Trades, acquisitions, weekly prizes (weeks 1–14) and playoff payouts',
         off: "Winnings paid, College Bowl Pick'em, Super Bowl squares, NFL Fantasy Playoffs and March Madness"
       }[tab],
-      updated: '',
+      updated: (() => {
+        const t = A.syncedAt ? new Date(A.syncedAt) : null;
+        return t && !isNaN(t) ? 'Last updated ' + t.toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT' : '';
+      })(),
       rows, tot,
       stats: (() => {
         const owing = calc.filter(c => c.v.ending > 0.004);
