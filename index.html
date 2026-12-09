@@ -611,8 +611,17 @@ a:hover{color:var(--color-accent-300)}
         <h4 style="margin:0 0 2px">Photo Strip</h4>
         <div style="font-size:11px;color:var(--color-neutral-500)">{{ team.photoStripSub }}</div>
       </div>
-      <a href="#" onClick="{{ goGalleryTeam }}" style="font-size:12px;text-decoration:none">See all in Gallery →</a>
+      <sc-if value="{{ team.hasPhotos }}" hint-placeholder-val="{{ true }}">
+        <a href="#" onClick="{{ goGalleryTeam }}" style="font-size:12px;text-decoration:none">See all in Gallery →</a>
+      </sc-if>
+      <sc-if value="{{ team.noPhotos }}" hint-placeholder-val="{{ false }}">
+        <a href="#" onClick="{{ goGalleryAll }}" style="font-size:12px;text-decoration:none">Go to Gallery →</a>
+      </sc-if>
     </div>
+    <sc-if value="{{ team.noPhotos }}" hint-placeholder-val="{{ false }}">
+      <div style="font-size:13px;color:var(--color-neutral-400);padding:6px 0 2px">{{ team.noPhotosMsg }}</div>
+    </sc-if>
+    <sc-if value="{{ team.hasPhotos }}" hint-placeholder-val="{{ true }}">
     <div style="position:relative">
       <sc-if value="{{ team.stripL }}" hint-placeholder-val="{{ false }}">
         <button onClick="{{ team.stripPrev }}" aria-label="Scroll left" class="btn btn-icon" style="position:absolute;top:75px;left:-6px;transform:translateY(-50%);z-index:2;background:color-mix(in srgb, var(--color-bg) 82%, transparent);backdrop-filter:blur(6px);font-size:16px">‹</button>
@@ -638,6 +647,7 @@ a:hover{color:var(--color-accent-300)}
         </sc-for>
       </div>
     </div>
+    </sc-if>
   </section>
 </main>
 </sc-if>
@@ -806,9 +816,9 @@ a:hover{color:var(--color-accent-300)}
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.dueDraft }}</td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.paid }}</td>
             <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span style="{{ r.startStyle }}">{{ r.start }}</span></td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.trades }}</td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.acq }}</td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.weekly }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.trades }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.tradesN }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.acq }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.acqN }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.weekly }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.weeklyN }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.playoff }}</td>
             <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span style="{{ r.balStyle }}">{{ r.balance }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.winPaid }}</td>
@@ -837,9 +847,9 @@ a:hover{color:var(--color-accent-300)}
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.dueDraft }}</td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.paid }}</td>
           <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)">{{ acct.tot.start }}</td>
-          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.trades }}</td>
-          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.acq }}</td>
-          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.weekly }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.trades }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ acct.tot.tradesN }}</span></td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.acq }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ acct.tot.acqN }}</span></td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.weekly }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ acct.tot.weeklyN }}</span></td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.playoff }}</td>
           <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)">{{ acct.tot.balance }}</td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.winPaid }}</td>
@@ -1352,7 +1362,7 @@ class Component extends DCLogic {
 
     const m = (v, dash) => this.money(v, { dash: dash !== false });
     // Count in parentheses after the dollars, where the ledger has per-item detail (ESPN-synced seasons).
-    const withN = (s, n) => (n == null || !n) ? s : s + ' (' + (Math.round(n * 100) / 100) + ')';
+    const cnt = n => (n == null || !n) ? '' : '(' + (Math.round(n * 100) / 100) + ')';
     const tone = v => ({ color: v > 0.004 ? 'var(--color-text)' : (v < -0.004 ? 'var(--color-accent-300)' : 'var(--color-neutral-600)') });
     const goTeam = name => () => this.setState({ screen: 'team', teamId: name }, () => this.scrollTop());
     const side = {}; const payouts = [];
@@ -1392,7 +1402,7 @@ class Component extends DCLogic {
         carried: m(v.carried, false), carriedStyle: tone(v.carried),
         dues: m(v.dues), dueDraft: m(v.dueDraft, false), paid: m(v.paid),
         start: m(v.start, false), startStyle: tone(v.start),
-        trades: withN(m(v.trades), v.tradeN), acq: withN(m(v.acq), v.acqN), weekly: withN(m(v.weekly), v.weeklyN), playoff: m(v.playoff),
+        trades: m(v.trades), acq: m(v.acq), weekly: m(v.weekly), tradesN: cnt(v.tradeN), acqN: cnt(v.acqN), weeklyN: cnt(v.weeklyN), playoff: m(v.playoff),
         balance: m(v.balance, false), balStyle: tone(v.balance),
         winPaid: m(v.winPaid),
         hasNote: !!text, noNote: !text, notePreview: text.length > 28 ? text.slice(0, 27) + '…' : text,
@@ -1402,7 +1412,7 @@ class Component extends DCLogic {
       };
     });
     const tot = {}; Object.keys(T).forEach(k => { tot[k] = m(T[k], false); });
-    if (hasN) { tot.trades = withN(tot.trades, T.tradeN); tot.acq = withN(tot.acq, T.acqN); tot.weekly = withN(tot.weekly, T.weeklyN); }
+    tot.tradesN = hasN ? cnt(T.tradeN) : ''; tot.acqN = hasN ? cnt(T.acqN) : ''; tot.weeklyN = hasN ? cnt(T.weeklyN) : '';
 
     const fees = (A.fees || []).filter(f => f.effective_to == null);
     const pick = kinds => fees.filter(f => kinds.indexOf(f.kind) >= 0).sort((p, q) => (kinds.indexOf(p.kind) - kinds.indexOf(q.kind)) || (+q.amount - +p.amount));
@@ -1953,13 +1963,11 @@ class Component extends DCLogic {
       ],
       photoStripSub: (this.teamPhotos(f.name) || []).length
         ? 'Photographs tagged to this franchise, newest first.'
-        : 'Photo slots for this franchise — no images on file yet. Drop images to preview.',
-      photos: this.teamPhotos(f.name) || [
-        { noImg: true, hasImg: false, slot: 'ts-' + this.hash(f.name) + '-1', placeholder: 'Draft night', caption: 'Draft night, ' + f.lastSeason },
-        { noImg: true, hasImg: false, slot: 'ts-' + this.hash(f.name) + '-2', placeholder: 'Trophy handoff', caption: this.championYears(f.name).length ? 'Title year — ' + this.championYears(f.name).slice(-1)[0] : 'League weekend' },
-        { noImg: true, hasImg: false, slot: 'ts-' + this.hash(f.name) + '-3', placeholder: 'Owner portrait', caption: f.owners[0] || 'Owner not on record' },
-        { noImg: true, hasImg: false, slot: 'ts-' + this.hash(f.name) + '-4', placeholder: 'Season wrap', caption: 'Season wrap' }
-      ],
+        : '',
+      photos: this.teamPhotos(f.name) || [],
+      hasPhotos: !!(this.teamPhotos(f.name) || []).length,
+      noPhotos: !(this.teamPhotos(f.name) || []).length,
+      noPhotosMsg: 'No photos added for ' + f.name,
       stripRef: this.stripRef,
       onStripScroll: () => this.measureStrip(),
       stripL: !!S.stripL,
@@ -2029,7 +2037,7 @@ class Component extends DCLogic {
 
     const mYears = manifest.map(p => p.year).filter(y => y != null);
     const gallery = {
-      heading: 'A picture is worth 1000 words',
+      heading: 'A picture is worth 1000 yards',
       sub: manifest.length
         ? 'Grouped by year, newest first by default. Filter by year or tagged franchise.'
         : 'Slots are grouped by season, newest first. Add pictures to photos/ and list them in photos.js and they appear here.',
@@ -2093,6 +2101,7 @@ class Component extends DCLogic {
       goGallery: e => { e.preventDefault(); this.setState({ screen: 'gallery' }); },
       goAcct: e => { e.preventDefault(); this.setState({ screen: 'accounting' }, () => this.scrollTop()); },
       goGalleryTeam: e => { e.preventDefault(); this.setState({ screen: 'gallery', galleryYears: [], galleryTeams: [f.name] }, () => this.scrollTop()); },
+      goGalleryAll: e => { e.preventDefault(); this.setState({ screen: 'gallery', galleryYears: [], galleryTeams: [] }, () => this.scrollTop()); },
       teamId: f.name,
       teamMenuOpen: S.teamMenu,
       toggleTeamMenu: e => { e.preventDefault(); this.setState({ teamMenu: !S.teamMenu }); },
