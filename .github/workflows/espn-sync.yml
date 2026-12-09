@@ -34,7 +34,7 @@ jobs:
       - name: Keep this workflow enabled
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow enable "${{ github.workflow }}" --repo "${{ github.repository }}"
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/espn-sync.yml/enable"
 
       - uses: actions/checkout@v4
 
