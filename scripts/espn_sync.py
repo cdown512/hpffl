@@ -50,15 +50,18 @@ SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
 
 ESPN = (f"https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/{SEASON}"
         f"/segments/0/leagues/{LEAGUE_ID}")
-UA = "Mozilla/5.0 (HPFFL Archives ledger sync; +https://github.com/cdown512/hpffl)"
+# ESPN wants a browser-like User-Agent. Supabase refuses a secret key on any
+# request that looks like it came from a browser, so it gets a plain one.
+ESPN_UA = "Mozilla/5.0 (HPFFL Archives ledger sync; +https://github.com/cdown512/hpffl)"
+SERVER_UA = "hpffl-espn-sync/1.0 (python-urllib)"
 
 
 # ───────────────────────── HTTP ─────────────────────────
 
-def http(url, data=None, headers=None, method=None):
+def http(url, data=None, headers=None, method=None, ua=SERVER_UA):
     body = json.dumps(data).encode() if data is not None else None
     req = urllib.request.Request(url, data=body, method=method or ("POST" if body else "GET"))
-    req.add_header("User-Agent", UA)
+    req.add_header("User-Agent", ua)
     req.add_header("Accept", "application/json")
     if body is not None:
         req.add_header("Content-Type", "application/json")
@@ -74,7 +77,7 @@ def http(url, data=None, headers=None, method=None):
 
 def espn(params):
     q = urllib.parse.urlencode(params, doseq=True)
-    return http(f"{ESPN}?{q}")
+    return http(f"{ESPN}?{q}", ua=ESPN_UA)
 
 
 def sb_headers(key):
