@@ -1351,6 +1351,8 @@ class Component extends DCLogic {
     const duesBy = {}; (A.dues || []).filter(d => +d.year === year).forEach(d => { duesBy[d.franchise_id] = d; });
 
     const m = (v, dash) => this.money(v, { dash: dash !== false });
+    // Count in parentheses after the dollars, where the ledger has per-item detail (ESPN-synced seasons).
+    const withN = (s, n) => (n == null || !n) ? s : s + ' (' + (Math.round(n * 100) / 100) + ')';
     const tone = v => ({ color: v > 0.004 ? 'var(--color-text)' : (v < -0.004 ? 'var(--color-accent-300)' : 'var(--color-neutral-600)') });
     const goTeam = name => () => this.setState({ screen: 'team', teamId: name }, () => this.scrollTop());
     const side = {}; const payouts = [];
@@ -1361,7 +1363,8 @@ class Component extends DCLogic {
       else if (e.kind === 'winnings_paid') { x.paid += amt; payouts.push({ fid: k, desc: e.description || 'Winnings paid', date: e.entry_date || e.date || e.created_at || '', amount: amt }); }
       else if (e.kind === 'side_game_winnings') x[e.side_game || 'other'] += -amt;
     });
-    const T = { carried: 0, dues: 0, dueDraft: 0, paid: 0, start: 0, trades: 0, acq: 0, weekly: 0, playoff: 0, waived: 0, balance: 0, winPaid: 0, bowl: 0, sqEntry: 0, sqWon: 0, nflp: 0, mm: 0, ending: 0 };
+    const T = { carried: 0, dues: 0, dueDraft: 0, paid: 0, start: 0, trades: 0, acq: 0, weekly: 0, playoff: 0, waived: 0, balance: 0, winPaid: 0, bowl: 0, sqEntry: 0, sqWon: 0, nflp: 0, mm: 0, ending: 0, tradeN: 0, acqN: 0, weeklyN: 0 };
+    let hasN = false;
     const nameOf = {};
     const calc = bal.slice().sort((p, q) => String(p.franchise).localeCompare(String(q.franchise))).map(b => {
       const s = seasonBy[b.franchise_id] || {}, x = side[b.franchise_id] || {};
@@ -1371,6 +1374,8 @@ class Component extends DCLogic {
       v.dues = +s.dues || 0; v.dueDraft = v.carried + v.dues; v.paid = +s.paid || 0; v.start = v.dueDraft - v.paid;
       v.trades = +s.trade_fees || 0; v.acq = +s.acq_fees || 0;
       v.weekly = +s.weekly_prizes || 0; v.playoff = +s.playoff_prizes || 0; v.waived = +s.adjustments || 0;
+      v.tradeN = s.trade_count == null ? null : +s.trade_count; v.acqN = s.acq_count == null ? null : +s.acq_count; v.weeklyN = s.weekly_count == null ? null : +s.weekly_count;
+      if (v.tradeN != null || v.acqN != null || v.weeklyN != null) hasN = true;
       v.balance = v.start + v.trades + v.acq - v.weekly - v.playoff + v.waived;
       v.winPaid = +s.winnings_paid || x.paid || 0;
       v.bowl = x.college_bowl_pickem || 0; v.sqEntry = +s.side_game_entries || x.entry || 0; v.sqWon = x.super_bowl_squares || 0;
@@ -1387,7 +1392,7 @@ class Component extends DCLogic {
         carried: m(v.carried, false), carriedStyle: tone(v.carried),
         dues: m(v.dues), dueDraft: m(v.dueDraft, false), paid: m(v.paid),
         start: m(v.start, false), startStyle: tone(v.start),
-        trades: m(v.trades), acq: m(v.acq), weekly: m(v.weekly), playoff: m(v.playoff),
+        trades: withN(m(v.trades), v.tradeN), acq: withN(m(v.acq), v.acqN), weekly: withN(m(v.weekly), v.weeklyN), playoff: m(v.playoff),
         balance: m(v.balance, false), balStyle: tone(v.balance),
         winPaid: m(v.winPaid),
         hasNote: !!text, noNote: !text, notePreview: text.length > 28 ? text.slice(0, 27) + '…' : text,
@@ -1397,6 +1402,7 @@ class Component extends DCLogic {
       };
     });
     const tot = {}; Object.keys(T).forEach(k => { tot[k] = m(T[k], false); });
+    if (hasN) { tot.trades = withN(tot.trades, T.tradeN); tot.acq = withN(tot.acq, T.acqN); tot.weekly = withN(tot.weekly, T.weeklyN); }
 
     const fees = (A.fees || []).filter(f => f.effective_to == null);
     const pick = kinds => fees.filter(f => kinds.indexOf(f.kind) >= 0).sort((p, q) => (kinds.indexOf(p.kind) - kinds.indexOf(q.kind)) || (+q.amount - +p.amount));
