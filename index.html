@@ -806,9 +806,9 @@ a:hover{color:var(--color-accent-300)}
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.dueDraft }}</td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.paid }}</td>
             <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span style="{{ r.startStyle }}">{{ r.start }}</span></td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.trades }}</td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.acq }}</td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.weekly }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.trades }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.tradesN }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.acq }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.acqN }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ r.weekly }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.weeklyN }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.playoff }}</td>
             <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span style="{{ r.balStyle }}">{{ r.balance }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.winPaid }}</td>
@@ -837,9 +837,9 @@ a:hover{color:var(--color-accent-300)}
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.dueDraft }}</td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.paid }}</td>
           <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)">{{ acct.tot.start }}</td>
-          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.trades }}</td>
-          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.acq }}</td>
-          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.weekly }}</td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.trades }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ acct.tot.tradesN }}</span></td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.acq }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ acct.tot.acqN }}</span></td>
+          <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.weekly }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ acct.tot.weeklyN }}</span></td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.playoff }}</td>
           <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)">{{ acct.tot.balance }}</td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.winPaid }}</td>
@@ -1352,7 +1352,7 @@ class Component extends DCLogic {
 
     const m = (v, dash) => this.money(v, { dash: dash !== false });
     // Count in parentheses after the dollars, where the ledger has per-item detail (ESPN-synced seasons).
-    const withN = (s, n) => (n == null || !n) ? s : s + ' (' + (Math.round(n * 100) / 100) + ')';
+    const cnt = n => (n == null || !n) ? '' : '(' + (Math.round(n * 100) / 100) + ')';
     const tone = v => ({ color: v > 0.004 ? 'var(--color-text)' : (v < -0.004 ? 'var(--color-accent-300)' : 'var(--color-neutral-600)') });
     const goTeam = name => () => this.setState({ screen: 'team', teamId: name }, () => this.scrollTop());
     const side = {}; const payouts = [];
@@ -1392,7 +1392,7 @@ class Component extends DCLogic {
         carried: m(v.carried, false), carriedStyle: tone(v.carried),
         dues: m(v.dues), dueDraft: m(v.dueDraft, false), paid: m(v.paid),
         start: m(v.start, false), startStyle: tone(v.start),
-        trades: withN(m(v.trades), v.tradeN), acq: withN(m(v.acq), v.acqN), weekly: withN(m(v.weekly), v.weeklyN), playoff: m(v.playoff),
+        trades: m(v.trades), acq: m(v.acq), weekly: m(v.weekly), tradesN: cnt(v.tradeN), acqN: cnt(v.acqN), weeklyN: cnt(v.weeklyN), playoff: m(v.playoff),
         balance: m(v.balance, false), balStyle: tone(v.balance),
         winPaid: m(v.winPaid),
         hasNote: !!text, noNote: !text, notePreview: text.length > 28 ? text.slice(0, 27) + '…' : text,
@@ -1402,7 +1402,7 @@ class Component extends DCLogic {
       };
     });
     const tot = {}; Object.keys(T).forEach(k => { tot[k] = m(T[k], false); });
-    if (hasN) { tot.trades = withN(tot.trades, T.tradeN); tot.acq = withN(tot.acq, T.acqN); tot.weekly = withN(tot.weekly, T.weeklyN); }
+    tot.tradesN = hasN ? cnt(T.tradeN) : ''; tot.acqN = hasN ? cnt(T.acqN) : ''; tot.weeklyN = hasN ? cnt(T.weeklyN) : '';
 
     const fees = (A.fees || []).filter(f => f.effective_to == null);
     const pick = kinds => fees.filter(f => kinds.indexOf(f.kind) >= 0).sort((p, q) => (kinds.indexOf(p.kind) - kinds.indexOf(q.kind)) || (+q.amount - +p.amount));
