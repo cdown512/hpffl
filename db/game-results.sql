@@ -5,7 +5,6 @@
 -- matchups (already in schema.sql, unused until now) holds every game:
 --   regular season: kind = 'regular', week = 1..N
 --   postseason:     kind = 'playoff', week = null, with round / conference
---   bowls:          kind = 'bowl' (Miss Lilly, Chihuahua), when we have them
 -- home_* / away_* are "Team 1" / "Team 2" from the sheets; HPFFL games have no
 -- home field, so the order carries no meaning. Ties are allowed.
 --
@@ -65,7 +64,8 @@ create or replace view v_franchise_weeks with (security_invoker = on) as
     from matchups m
    where m.away_franchise_id is not null;
 
--- All-time head-to-head, split regular season / playoffs.
+-- All-time head-to-head, split regular season / playoffs (Wild Card, Conference
+-- Championship, Championship). Bowl and consolation games are not recorded.
 drop view if exists v_head_to_head;
 create view v_head_to_head with (security_invoker = on) as
   select franchise_id, opponent_id,
@@ -85,6 +85,7 @@ create view v_head_to_head with (security_invoker = on) as
          min(year) as first_met, max(year) as last_met
     from v_franchise_weeks
    where points is not null and opp_points is not null
+     and kind in ('regular', 'playoff')
    group by franchise_id, opponent_id;
 
 -- ───────────────────────── season point adjustments ─────────────────────────
