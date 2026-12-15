@@ -14,6 +14,13 @@ Any day except Tuesday and Wednesday (America/Chicago), or with --force-prizes:
     Waiting until Thursday leaves time for ESPN's stat corrections; allowing
     Thursday through Monday means a missed run is caught up the next day.
 
+Every run also records game results (the matchups table): every finished
+regular-season game, and every finished Wild Card, Conference Championship and
+Championship game. Bowl and consolation games are not recorded. Scores are
+refreshed on each run, so stat corrections are picked up. A playoff game
+between conferences before the Championship is flagged: that means ESPN's
+bracket needs fixing by hand.
+
 Every row carries an external_id, unique in the database, so re-sending
 everything is harmless: rows already there are skipped. That also makes the
 first run a full-season backfill.
@@ -174,6 +181,63 @@ def ledger_row(teams, espn_team, kind, amount, when, week, ext, desc):
     }
 
 
+# ───────────────────────── game results ─────────────────────────
+
+PLAYOFF_ROUNDS = {1: ("wild_card", "Wild Card"), 2: ("conference", "Championship"), 3: ("championship", "Championship")}
+
+
+def game_rows(teams):
+    """Finished regular-season and playoff games, shaped for the matchups table."""
+    j = espn({"view": ["mTeam", "mSettings", "mMatchupScore"]})
+    sched = j["settings"]["scheduleSettings"]
+    reg = int(sched["matchupPeriodCount"])
+    span = int(sched.get("playoffMatchupPeriodLength") or 1)
+    divs = {d["id"]: d["name"] for d in sched.get("divisions") or []}
+    conf = {t["id"]: (divs.get(t.get("divisionId")) or "")[:3] or None for t in j["teams"]}
+    rows, warnings = [], []
+    for m in j.get("schedule") or []:
+        h, a = m.get("home"), m.get("away")
+        if not h or not a or m.get("winner") in (None, "UNDECIDED"):
+            continue                      # byes and games not finished yet
+        mp, tier = m["matchupPeriodId"], m.get("playoffTierType") or "NONE"
+        hid, aid = h["teamId"], a["teamId"]
+        for t in (hid, aid):
+            if t not in teams:
+                raise SystemExit(f"ESPN team {t} is not in espn_teams — add it and re-run.")
+        row = {"year": SEASON, "week": None, "kind": None, "round": None, "round_order": None,
+               "conference": None, "label": None,
+               "home_franchise_id": teams[hid][0], "home_points": round(float(h.get("totalPoints") or 0), 2),
+               "away_franchise_id": teams[aid][0], "away_points": round(float(a.get("totalPoints") or 0), 2),
+               "source": "espn", "external_id": f"espn:{SEASON}:{mp}:{hid}-{aid}"}
+        if tier == "NONE" and mp <= reg:
+            row.update(week=mp, kind="regular", label=f"Week {mp}")
+        elif tier == "WINNERS_BRACKET":
+            r = (mp - reg - 1) // span + 1
+            if r not in PLAYOFF_ROUNDS:
+                continue
+            same = conf.get(hid) and conf.get(hid) == conf.get(aid)
+            c = conf[hid] if same and r < 3 else None
+            if r < 3 and not same:
+                warnings.append(f"Playoff round {r} game crosses conferences: {teams[hid][1]} vs {teams[aid][1]} — check ESPN's bracket")
+            rnd, word = PLAYOFF_ROUNDS[r]
+            row.update(kind="playoff", round=rnd, round_order=r, conference=c,
+                       label="Championship" if r == 3 else f"{c} {word}" if c else ("Wild Card" if r == 1 else "Conference Championship"))
+        else:
+            continue                      # bowl and consolation games aren't recorded
+        rows.append(row)
+    return rows, warnings
+
+
+def sb_upsert(table, rows, key):
+    """Insert rows, or update them when their external_id is already there."""
+    if not rows:
+        return
+    h = sb_headers(key)
+    h["Prefer"] = "resolution=merge-duplicates,return=minimal"
+    for i in range(0, len(rows), 500):
+        http(f"{SUPABASE_URL}/rest/v1/{table}?on_conflict=external_id", rows[i:i + 500], headers=h)
+
+
 # ───────────────────────── weekly prizes ─────────────────────────
 
 BENCH_SLOTS = {20, 21}  # bench, injured reserve
@@ -275,6 +339,7 @@ def main():
     print(f"ESPN league {LEAGUE_ID}, {SEASON}: latest scoring period {latest}")
 
     fees, free_pre = fee_rows(fetch_transactions(latest + 1), teams)
+    games, game_warnings = game_rows(teams)
 
     prizes, prize_ledger = [], []
     prize_day = dt.datetime.now(TZ).weekday() not in (1, 2)   # not Tuesday / Wednesday
@@ -310,6 +375,14 @@ def main():
         who = p["player"] or "team score"
         print(f"  Week {p['week']:>2} {p['prize'].upper()}  {teams[p['espn_team_id']][1]:<24} {who:<24} {p['points']:>7.2f}  ${p['amount']:.2f}")
 
+    reg_games = [g for g in games if g["kind"] == "regular"]
+    po_games = [g for g in games if g["kind"] == "playoff"]
+    print(f"\nGames: {len(reg_games)} regular season (through week {max([g['week'] for g in reg_games] or [0])}), {len(po_games)} playoff")
+    for g in po_games:
+        print(f"  {g['label']:<18} {g['home_points']:>7.2f} - {g['away_points']:<7.2f} ({g['external_id']})")
+    for w in game_warnings:
+        print("  WARNING:", w)
+
     if a.dry_run:
         print("\nDry run: nothing written.")
         return
@@ -318,6 +391,7 @@ def main():
     sb_insert("ledger_entries", clean(fees), key)
     sb_insert("weekly_prizes", clean(prizes), key)
     sb_insert("ledger_entries", clean(prize_ledger), key)
+    sb_upsert("matchups", games, key)
     record_run(key)
     print("\nWritten. Rows that were already there were skipped.")
 
