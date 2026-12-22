@@ -80,7 +80,7 @@ a:hover{color:var(--color-accent-300)}
     <div>
       <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--color-accent);margin-bottom:10px">Hyde Park Fantasy Football League</div>
       <h1 style="font-size:52px;margin:0 0 10px;letter-spacing:-0.03em">Thirty-two seasons of competition</h1>
-      <p class="text-muted" style="max-width:620px;font-size:14px;margin:0">League history from 1993 through 2025, across three record-keeping eras — paper sheets through 2002, Fanstar 2003–2013, ESPN since 2014. Season-level records begin in 2003; earlier years survive as titles only. One season is missing entirely: 1995, the strike year.</p>
+      <p class="text-muted" style="max-width:620px;font-size:14px;margin:0">League history from 1993 through 2025 (plus dynamically updated stats from the current 2026 season), across three record-keeping eras — paper sheets through 2002, Fanstar 2003–2013, ESPN since 2014. Season-level records begin in 2003; earlier years survive as titles only. One season is missing entirely: 1995, the strike year.</p>
     </div>
     <div style="display:flex;gap:8px;flex:none;align-items:center">
       <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-500);margin-right:4px">Era</span>
@@ -1688,9 +1688,9 @@ class Component extends DCLogic {
     const poPts = eraRows.reduce((a, r) => a + (r.ppf || 0), 0);
     const bowlGames = eraRows.reduce((a, r) => a + r.mla + r.cba, 0);
     const headerStats = [
-      { label: era === 'all' ? 'Founded' : 'Era span', value: era === 'all' ? '1993' : bounds[0] + '–' + bounds[1], sub: played + ' seasons played' },
+      { label: era === 'all' ? 'Founded' : 'Era span', value: era === 'all' ? '1993' : bounds[0] + '–' + bounds[1], sub: era === 'all' ? titles + ' seasons completed' : played + ' seasons played' },
       { label: 'Seasons on record', value: String(played), sub: inEra(1995) ? '1995 strike year — no season' : eraLabels[era] },
-      { label: 'Titles awarded', value: String(titles), sub: era === 'all' ? '2026 not yet played' : eraLabels[era] },
+      { label: 'Titles awarded', value: String(titles), sub: era === 'all' ? '2026 season in progress' : eraLabels[era] },
       { label: 'Franchises', value: String(eraFranchises.length), sub: activeCount + ' active today' },
       { label: 'Games on record', value: games.toLocaleString(), sub: 'regular season, from ' + wlYears[0] },
       { label: 'Playoff games', value: poGames.toLocaleString(), sub: bowlGames + ' consolation-bowl berths' },
@@ -1753,7 +1753,7 @@ class Component extends DCLogic {
     const lsByYear = {}; this.leagueSeasons.forEach(s => { lsByYear[s.year] = s; });
     const timeline = [];
     for (let y = bounds[1]; y >= bounds[0]; y--) {
-      const champ = y === 1995 ? 'Strike year — no season' : (this.champs[y] || 'Not on record');
+      const champ = y === 1995 ? 'Strike year — no season' : (this.champs[y] || (y === Math.max(...this.seasonYears) && (this.byYear[y] || []).length ? 'Season in progress' : 'Not on record'));
       const e = this.eraOf(y);
       const meta = lsByYear[y] && lsByYear[y].games ? lsByYear[y].teams + 'T · ' + lsByYear[y].games + 'G' : '';
       timeline.push({
@@ -1914,7 +1914,8 @@ class Component extends DCLogic {
           pf: s.pf != null ? s.pf.toFixed(1) : '—', pa: s.pa != null ? s.pa.toFixed(1) : '—',
           diff: diff != null ? (diff > 0 ? '+' : '') + diff.toFixed(1) : '—',
           diffStyle: { color: diff == null ? 'var(--color-neutral-700)' : (diff > 0 ? 'var(--color-accent-300)' : 'var(--color-neutral-400)') },
-          playoffs: s.champ ? 'Champion' : (s.pg ? 'Playoffs ' + s.pw + '–' + (s.pg - s.pw) : (g ? 'Missed' : 'Title only')),
+          // A season with games but no champion yet is still being played: its playoffs aren't settled.
+          playoffs: s.champ ? 'Champion' : (s.pg ? 'Playoffs ' + s.pw + '–' + (s.pg - s.pw) : (g ? (this.champs[s.y] ? 'Missed' : 'In progress') : 'Title only')),
           poPts: s.pg && s.ppf ? s.ppf.toFixed(1) + ' – ' + s.ppa.toFixed(1) : '—',
           bowl: s.mla ? (s.mlw ? 'Miss Lilly ✓' : 'Miss Lilly ✗') : (s.cba ? (s.cbl ? 'Chihuahua ✗' : 'Chihuahua') : '—'),
           bowlStyle: { color: s.mlw ? 'var(--color-accent-300)' : (s.cba ? 'var(--color-neutral-400)' : 'var(--color-neutral-600)') },
