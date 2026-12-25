@@ -66,7 +66,8 @@
     soft('league_fees?select=*&order=kind.asc,amount.desc'),
     soft('ledger_entries?select=*&kind=in.(side_game_entry,side_game_winnings,winnings_paid,playoff_prize)&order=year.desc'),
     soft('accounting_notes?select=*'),
-    soft('sync_status?select=job,last_run_at&job=eq.espn-sync')
+    soft('sync_status?select=job,last_run_at&job=eq.espn-sync'),
+    soft('weekly_prizes?select=year,week,prize,franchise_id,share,amount,player,points&year=gte.2021&order=year.desc,week.asc')
   ]).then(function (res) {
     var fr = res[0], ls = res[1], se = res[2], ph = res[3];
     var nameById = {};
@@ -117,7 +118,7 @@
     lock('HPFFL_ACCOUNTING', {
       season: res[4] || [], balances: res[5] || [],
       dues: res[6] || [], totals: res[7] || [], fees: res[8] || [],
-      offseason: res[9] || [], notes: res[10] || [],
+      offseason: res[9] || [], notes: res[10] || [], weekly: res[12] || [],
       syncedAt: (res[11] && res[11][0] && res[11][0].last_run_at) || null
     });
 

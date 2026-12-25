@@ -794,8 +794,8 @@ a:hover{color:var(--color-accent-300)}
           <th data-anchor="in" style="text-align:right;white-space:nowrap;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent);color:var(--color-accent-200)">Pre-season balance</th>
           <th style="text-align:right;white-space:nowrap">Trades</th>
           <th style="text-align:right;white-space:nowrap">Acquired</th>
-          <th style="text-align:right;white-space:nowrap">Weekly won</th>
-          <th style="text-align:right;white-space:nowrap">Playoff won</th>
+          <th style="text-align:right;white-space:nowrap">Weekly prizes</th>
+          <th style="text-align:right;white-space:nowrap">Playoff prizes</th>
           <th data-anchor="off" style="text-align:right;white-space:nowrap;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent);color:var(--color-accent-200)">Season end balance</th>
           <th style="text-align:right;white-space:nowrap">Winnings paid</th>
           <th style="text-align:right;white-space:nowrap">Bowl Pick'em</th>
@@ -817,7 +817,7 @@ a:hover{color:var(--color-accent-300)}
             <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span style="{{ r.startStyle }}">{{ r.start }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.trades }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.tradesN }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.acq }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.acqN }}</span></td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.weekly }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.weeklyN }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap"><span title="{{ r.weeklyTip }}" onClick="{{ r.openWeekly }}" style="{{ r.weeklyStyle }}">{{ r.weekly }}</span><span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.weeklyN }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap"><span title="{{ r.prizeTip }}" onClick="{{ r.openPrize }}" style="{{ r.prizeStyle }}">{{ r.playoff }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span title="{{ r.balTip }}" onClick="{{ r.openBal }}" style="{{ r.balStyle }}">{{ r.balance }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap"><span title="{{ r.winTip }}" onClick="{{ r.openWin }}" style="{{ r.winStyle }}">{{ r.winPaid }}</span></td>
@@ -1416,13 +1416,23 @@ class Component extends DCLogic {
       const wins = payouts.filter(p => p.fid === fid && p.desc && p.desc !== 'Winnings paid');
       const winTip = wins.map(p => p.desc).join('\n');
       const prizeTip = (A.offseason || []).filter(e => +e.year === year && e.franchise_id === fid && e.kind === 'playoff_prize' && e.description).map(e => e.description).join('\n');
+      // Weekly prizes: one line per Team / Player of the Week won, from weekly_prizes.
+      const wkRows = (A.weekly || []).filter(e => +e.year === year && e.franchise_id === fid)
+        .sort((x, y) => (+x.week - +y.week) || (x.prize === 'totw' ? -1 : 1));
+      const pts = n => n == null ? '' : (+n).toFixed(1) + ' pts';
+      const wkLines = wkRows.map(e => 'Week ' + e.week + ' · ' + (e.prize === 'totw' ? 'Team of the Week, ' + pts(e.points) : 'Player of the Week: ' + (e.player || '—') + ', ' + pts(e.points)) + (+e.share < 1 ? ' (tie, split)' : '') + ' — ' + this.money(+e.amount || 0));
+      if (wkRows.length) {
+        const diff = v.weekly - wkRows.reduce((a, e) => a + (+e.amount || 0), 0);
+        if (Math.abs(diff) > 0.004) wkLines.push((diff > 0 ? '+' : '−') + this.money(Math.abs(diff)) + ' adjustment' + (balTip ? ': ' + balTip : ''));
+      }
+      const weeklyTip = wkLines.join('\n');
       const winMeta = year + ' winnings distributed' + (wins.length && wins[0].date ? ' · paid ' + fmtDay(wins[0].date) : '');
       return {
         team: b.franchise, on: goTeam(b.franchise),
         carried: m(v.carried, false), carriedStyle: tone(v.carried),
         dues: m(v.dues), dueDraft: m(v.dueDraft, false), paid: m(v.paid), paidTip, paidStyle: tipStyle(!!paidTip), openPaid: opener('Draft payment', b.franchise, paidTip, year + ' draft activity'),
         start: m(v.start, false), startStyle: tone(v.start),
-        trades: m(v.trades), acq: m(v.acq), weekly: m(v.weekly), tradesN: cnt(v.tradeN), acqN: cnt(v.acqN), weeklyN: cnt(v.weeklyN), playoff: m(v.playoff), prizeTip, prizeStyle: tipStyle(!!prizeTip), openPrize: opener('Playoff prize', b.franchise, prizeTip, year + ' season'),
+        trades: m(v.trades), acq: m(v.acq), weekly: m(v.weekly), weeklyTip, weeklyStyle: tipStyle(!!weeklyTip), openWeekly: opener('Weekly prizes', b.franchise, weeklyTip, year + ' regular season'), tradesN: cnt(v.tradeN), acqN: cnt(v.acqN), weeklyN: cnt(v.weeklyN), playoff: m(v.playoff), prizeTip, prizeStyle: tipStyle(!!prizeTip), openPrize: opener('Playoff prize', b.franchise, prizeTip, year + ' season'),
         balance: m(v.balance, false), balStyle: Object.assign(tone(v.balance), tipStyle(!!balTip)), balTip, openBal: opener('Season end balance', b.franchise, balTip, year + ' season'),
         winPaid: m(v.winPaid), winTip, winStyle: tipStyle(!!winTip), openWin: opener('Winnings paid', b.franchise, winTip, winMeta),
         bowl: m(v.bowl), sqEntry: m(v.sqEntry), sqWon: m(v.sqWon), nflp: m(v.nflp), mm: m(v.mm),
