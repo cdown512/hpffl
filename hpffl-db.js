@@ -64,7 +64,7 @@
     soft('v_dues_status?select=*&order=year.desc'),
     soft('v_accounting_league_totals?select=*&order=year.desc'),
     soft('league_fees?select=*&order=kind.asc,amount.desc'),
-    soft('ledger_entries?select=*&kind=in.(side_game_entry,side_game_winnings,winnings_paid)&order=year.desc'),
+    soft('ledger_entries?select=*&kind=in.(side_game_entry,side_game_winnings,winnings_paid,playoff_prize)&order=year.desc'),
     soft('accounting_notes?select=*'),
     soft('sync_status?select=job,last_run_at&job=eq.espn-sync')
   ]).then(function (res) {

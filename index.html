@@ -798,7 +798,6 @@ a:hover{color:var(--color-accent-300)}
           <th style="text-align:right;white-space:nowrap">Playoff won</th>
           <th data-anchor="off" style="text-align:right;white-space:nowrap;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent);color:var(--color-accent-200)">Season end balance</th>
           <th style="text-align:right;white-space:nowrap">Winnings paid</th>
-          <th style="text-align:right;white-space:nowrap">Commish note</th>
           <th style="text-align:right;white-space:nowrap">Bowl Pick'em</th>
           <th style="text-align:right;white-space:nowrap">SB squares entry</th>
           <th style="text-align:right;white-space:nowrap">SB squares won</th>
@@ -814,22 +813,14 @@ a:hover{color:var(--color-accent-300)}
             <td class="num" style="text-align:right;white-space:nowrap"><span style="{{ r.carriedStyle }}">{{ r.carried }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.dues }}</td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.dueDraft }}</td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.paid }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap"><span title="{{ r.paidTip }}" onClick="{{ r.openPaid }}" style="{{ r.paidStyle }}">{{ r.paid }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span style="{{ r.startStyle }}">{{ r.start }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.trades }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.tradesN }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.acq }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.acqN }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.weekly }}<span style="margin-left:6px;font-size:12px;font-weight:400;color:var(--color-neutral-500)">{{ r.weeklyN }}</span></td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.playoff }}</td>
-            <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span style="{{ r.balStyle }}">{{ r.balance }}</span></td>
-            <td class="num" style="text-align:right;white-space:nowrap">{{ r.winPaid }}</td>
-            <td style="white-space:nowrap;text-align:right">
-              <sc-if value="{{ r.hasNote }}" hint-placeholder-val="{{ false }}">
-                <button onClick="{{ r.openNote }}" style="background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--color-accent-300);cursor:pointer;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;margin-left:auto;text-align:right" style-hover="color:var(--color-accent-200)">{{ r.notePreview }}</button>
-              </sc-if>
-              <sc-if value="{{ r.noNote }}" hint-placeholder-val="{{ true }}">
-                <span style="color:var(--color-neutral-600)">—</span>
-              </sc-if>
-            </td>
+            <td class="num" style="text-align:right;white-space:nowrap"><span title="{{ r.prizeTip }}" onClick="{{ r.openPrize }}" style="{{ r.prizeStyle }}">{{ r.playoff }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)"><span title="{{ r.balTip }}" onClick="{{ r.openBal }}" style="{{ r.balStyle }}">{{ r.balance }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap"><span title="{{ r.winTip }}" onClick="{{ r.openWin }}" style="{{ r.winStyle }}">{{ r.winPaid }}</span></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.bowl }}</td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.sqEntry }}</td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ r.sqWon }}</td>
@@ -853,7 +844,6 @@ a:hover{color:var(--color-accent-300)}
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.playoff }}</td>
           <td class="num" style="text-align:right;white-space:nowrap;font-weight:500;padding-right:16px;background:color-mix(in oklch, var(--color-accent-900) 55%, transparent)">{{ acct.tot.balance }}</td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.winPaid }}</td>
-          <td></td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.bowl }}</td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.sqEntry }}</td>
           <td class="num" style="text-align:right;white-space:nowrap">{{ acct.tot.sqWon }}</td>
@@ -884,13 +874,13 @@ a:hover{color:var(--color-accent-300)}
           <th style="text-align:right;white-space:nowrap">Activity fees</th>
           <th style="text-align:right;white-space:nowrap">Weekly prizes</th>
           <th style="text-align:right;white-space:nowrap">Playoff prizes</th>
-          <th style="text-align:right;padding-right:16px;white-space:nowrap">Outstanding</th>
+          <th style="text-align:right;padding-right:16px;white-space:nowrap">Ending balance</th>
         </tr>
       </thead>
       <tbody>
         <sc-for list="{{ acct.totals }}" as="t" hint-placeholder-count="1">
-          <tr>
-            <td class="num" style="padding-left:16px;white-space:nowrap"><button onClick="{{ t.on }}" style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer" style-hover="color:var(--color-accent)">{{ t.year }}</button></td>
+          <tr style="{{ t.rowStyle }}">
+            <td class="num" style="padding-left:16px;white-space:nowrap"><button onClick="{{ t.on }}" style="{{ t.yearStyle }}" style-hover="color:var(--color-accent)">{{ t.year }}</button></td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ t.dues }}</td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ t.collected }}</td>
             <td class="num" style="text-align:right;white-space:nowrap">{{ t.activity }}</td>
@@ -914,7 +904,7 @@ a:hover{color:var(--color-accent-300)}
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px">
         <div>
           <h3 class="dialog-title" style="margin:0 0 2px">Rates &amp; prizes</h3>
-          <div style="font-size:11.5px;color:var(--color-neutral-500)">What things cost, and what they pay</div>
+          <div style="font-size:11.5px;color:var(--color-neutral-500)">{{ acct.ratesSub }}</div>
         </div>
         <button class="btn btn-ghost btn-icon" onClick="{{ acct.closeRates }}" aria-label="Close" style="font-size:16px;line-height:1">×</button>
       </div>
@@ -938,10 +928,10 @@ a:hover{color:var(--color-accent-300)}
 
 <sc-if value="{{ acct.noteOpen }}" hint-placeholder-val="{{ false }}">
   <div class="dialog-backdrop" onClick="{{ acct.closeNote }}" style="position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:40px">
-    <div class="dialog elev-lg" role="dialog" aria-label="Commish note" onClick="{{ acct.stop }}" style="width:min(480px,92vw);max-height:86vh;overflow:auto;padding:24px 26px">
+    <div class="dialog elev-lg" role="dialog" aria-label="{{ acct.note.label }}" onClick="{{ acct.stop }}" style="width:min(480px,92vw);max-height:86vh;overflow:auto;padding:24px 26px">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px">
         <div>
-          <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-accent-300);margin-bottom:4px">Commish note</div>
+          <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-accent-300);margin-bottom:4px">{{ acct.note.label }}</div>
           <h3 class="dialog-title" style="margin:0">{{ acct.note.team }}</h3>
           <div style="font-size:11.5px;color:var(--color-neutral-500)">{{ acct.note.meta }}</div>
         </div>
@@ -1092,12 +1082,31 @@ class Component extends DCLogic {
     const base = cols.map(th => th.offsetWidth), per = extra / cols.length;
     cols.forEach((th, i) => { th.style.minWidth = (base[i] + per) + 'px'; });
   }
+  // At rest, the active section is cut out of the wide table: the table shifts
+  // left by the section's offset inside a clipped wrapper as wide as the
+  // section. The scrollbar then spans only that section, so dragging it moves
+  // freely instead of fighting a clamp. Undone for the slide between tabs.
+  shiftLedger(sec) {
+    const el = this._ledger, w = el && el.firstElementChild, tb = el && el.querySelector('table'); if (!w || !tb) return;
+    w.style.width = sec.width + 'px'; w.style.overflow = 'clip';
+    tb.style.marginLeft = -sec.left + 'px';
+    this._ledgerShift = sec.left; this._ledgerRange = null;
+    el.scrollLeft = 0;
+  }
+  unshiftLedger() {
+    const el = this._ledger, w = el && el.firstElementChild, tb = el && el.querySelector('table'); if (!w || !tb) return;
+    const s = this._ledgerShift || 0, x = el.scrollLeft;
+    w.style.width = ''; w.style.overflow = ''; tb.style.marginLeft = '';
+    this._ledgerShift = 0;
+    el.scrollLeft = s + x;
+  }
   goLedgerTab(k, instant) {
     if (this.state.acctTab !== k) this.setState({ acctTab: k });
     const el = this._ledger;
     if (!el) return;
     // A resize-driven refit must not interrupt a slide in progress.
     if (instant && this._ledgerAnim) return;
+    this.unshiftLedger();
     this.stretchLedger(k);
     const sec = this.ledgerSection(k);
     if (!sec) return;
@@ -1111,7 +1120,7 @@ class Component extends DCLogic {
     // Scroll range for an over-wide section, measured against the real viewport.
     const range = () => [sec.left, over ? Math.max(sec.left, sec.left + sec.width - el.clientWidth) : sec.left];
     this._ledgerRange = range();
-    if (instant) { el.scrollLeft = sec.left; return; }
+    if (instant) { this.shiftLedger(sec); return; }
     // Tween scrollLeft by hand: native smooth scroll gets cancelled by the
     // concurrent width transition.
     if (this._ledgerAnim) cancelAnimationFrame(this._ledgerAnim);
@@ -1121,7 +1130,7 @@ class Component extends DCLogic {
       const p = Math.min(1, (now - t0) / dur);
       el.scrollLeft = from + (to - from) * ease(p);
       if (p < 1) this._ledgerAnim = requestAnimationFrame(step);
-      else { this._ledgerAnim = null; el.scrollLeft = to; this._ledgerRange = range(); }
+      else { this._ledgerAnim = null; this.shiftLedger(sec); }
     };
     this._ledgerAnim = requestAnimationFrame(step);
   }
@@ -1370,7 +1379,7 @@ class Component extends DCLogic {
       const k = e.franchise_id, x = side[k] || (side[k] = { entry: 0, paid: 0, college_bowl_pickem: 0, super_bowl_squares: 0, nfl_fantasy_playoffs: 0, march_madness: 0, other: 0 });
       const amt = +e.amount || 0;
       if (e.kind === 'side_game_entry') x.entry += amt;
-      else if (e.kind === 'winnings_paid') { x.paid += amt; payouts.push({ fid: k, desc: e.description || 'Winnings paid', date: e.entry_date || e.date || e.created_at || '', amount: amt }); }
+      else if (e.kind === 'winnings_paid') { x.paid += amt; payouts.push({ fid: k, desc: e.description || 'Winnings paid', date: e.occurred_on || e.entry_date || '', amount: amt }); }
       else if (e.kind === 'side_game_winnings') x[e.side_game || 'other'] += -amt;
     });
     const T = { carried: 0, dues: 0, dueDraft: 0, paid: 0, start: 0, trades: 0, acq: 0, weekly: 0, playoff: 0, waived: 0, balance: 0, winPaid: 0, bowl: 0, sqEntry: 0, sqWon: 0, nflp: 0, mm: 0, ending: 0, tradeN: 0, acqN: 0, weeklyN: 0 };
@@ -1394,19 +1403,28 @@ class Component extends DCLogic {
       Object.keys(T).forEach(k => { T[k] += v[k]; });
       return { b, v };
     });
-    const noteBy = {}; (A.notes || []).filter(n => +n.year === year).forEach(n => { noteBy[n.franchise_id] = n; });
+    // Commish notes attach to a value: 'paid' (draft activity) or 'balance' (season end balance).
+    const noteBy = {}; (A.notes || []).filter(n => +n.year === year).forEach(n => { noteBy[n.franchise_id + ':' + (n.target || 'balance')] = n; });
+    const noteOf = (fid, t) => { const n = noteBy[fid + ':' + t]; return n && n.note ? String(n.note) : ''; };
+    const fmtDay = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[2]) + '/' + (+m[3]) + '/' + m[1].slice(2) : ''; };
+    // A value with a note gets a dotted underline: hover for the tooltip, click for the full note.
+    const tipStyle = on => on ? { cursor: 'pointer', textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationColor: 'var(--color-accent-300)', textUnderlineOffset: '3px' } : {};
+    const opener = (label, team, text, meta) => text ? () => this.setState({ acctNote: { label, team, text, meta } }) : undefined;
     const rows = calc.map(({ b, v }) => {
-      const n = noteBy[b.franchise_id], text = n && n.note ? String(n.note) : '';
+      const fid = b.franchise_id;
+      const paidTip = noteOf(fid, 'paid'), balTip = noteOf(fid, 'balance');
+      const wins = payouts.filter(p => p.fid === fid && p.desc && p.desc !== 'Winnings paid');
+      const winTip = wins.map(p => p.desc).join('\n');
+      const prizeTip = (A.offseason || []).filter(e => +e.year === year && e.franchise_id === fid && e.kind === 'playoff_prize' && e.description).map(e => e.description).join('\n');
+      const winMeta = year + ' winnings distributed' + (wins.length && wins[0].date ? ' · paid ' + fmtDay(wins[0].date) : '');
       return {
         team: b.franchise, on: goTeam(b.franchise),
         carried: m(v.carried, false), carriedStyle: tone(v.carried),
-        dues: m(v.dues), dueDraft: m(v.dueDraft, false), paid: m(v.paid),
+        dues: m(v.dues), dueDraft: m(v.dueDraft, false), paid: m(v.paid), paidTip, paidStyle: tipStyle(!!paidTip), openPaid: opener('Draft payment', b.franchise, paidTip, year + ' draft activity'),
         start: m(v.start, false), startStyle: tone(v.start),
-        trades: m(v.trades), acq: m(v.acq), weekly: m(v.weekly), tradesN: cnt(v.tradeN), acqN: cnt(v.acqN), weeklyN: cnt(v.weeklyN), playoff: m(v.playoff),
-        balance: m(v.balance, false), balStyle: tone(v.balance),
-        winPaid: m(v.winPaid),
-        hasNote: !!text, noNote: !text, notePreview: text.length > 28 ? text.slice(0, 27) + '…' : text,
-        openNote: () => this.setState({ acctNote: { team: b.franchise, text, meta: year + ' off-season' + (n && n.updated_at ? ' · ' + String(n.updated_at).slice(0, 10) : '') } }),
+        trades: m(v.trades), acq: m(v.acq), weekly: m(v.weekly), tradesN: cnt(v.tradeN), acqN: cnt(v.acqN), weeklyN: cnt(v.weeklyN), playoff: m(v.playoff), prizeTip, prizeStyle: tipStyle(!!prizeTip), openPrize: opener('Playoff prize', b.franchise, prizeTip, year + ' season'),
+        balance: m(v.balance, false), balStyle: Object.assign(tone(v.balance), tipStyle(!!balTip)), balTip, openBal: opener('Season end balance', b.franchise, balTip, year + ' season'),
+        winPaid: m(v.winPaid), winTip, winStyle: tipStyle(!!winTip), openWin: opener('Winnings paid', b.franchise, winTip, winMeta),
         bowl: m(v.bowl), sqEntry: m(v.sqEntry), sqWon: m(v.sqWon), nflp: m(v.nflp), mm: m(v.mm),
         ending: m(v.ending, false), endStyle: tone(v.ending)
       };
@@ -1414,12 +1432,12 @@ class Component extends DCLogic {
     const tot = {}; Object.keys(T).forEach(k => { tot[k] = m(T[k], false); });
     tot.tradesN = hasN ? cnt(T.tradeN) : ''; tot.acqN = hasN ? cnt(T.acqN) : ''; tot.weeklyN = hasN ? cnt(T.weeklyN) : '';
 
-    const fees = (A.fees || []).filter(f => f.effective_to == null);
+    // Rates in force for the season on screen (league_fees rows are dated by season).
+    const fees = (A.fees || []).filter(f => (f.effective_from == null || +f.effective_from <= year) && (f.effective_to == null || +f.effective_to >= year));
     const pick = kinds => fees.filter(f => kinds.indexOf(f.kind) >= 0).sort((p, q) => (kinds.indexOf(p.kind) - kinds.indexOf(q.kind)) || (+q.amount - +p.amount));
     const row = f => ({ label: f.label, amount: this.money(f.amount) });
     const contestFee = fees.filter(f => f.kind === 'side_game_prize' || (f.kind === 'side_game_entry' && /contest/i.test(f.label)))[0];
     const contestAmt = contestFee ? this.money(contestFee.amount) : '$200.00';
-    const sqFees = fees.filter(f => f.kind === 'squares_entry' || f.kind === 'squares_prize');
     const tab = ['draft', 'in', 'off'].indexOf(S.acctTab) >= 0 ? S.acctTab : 'draft';
     const tabStyle = on => ({ background: 'none', border: 0, borderBottom: '2px solid ' + (on ? 'var(--color-accent)' : 'transparent'), marginBottom: '-1px', padding: '0 0 9px', font: 'inherit', fontSize: '15px', fontWeight: 500, cursor: 'pointer', color: on ? 'var(--color-text)' : 'var(--color-neutral-500)' });
     const pays = payouts.map(p => ({ team: nameOf[p.fid] || '—', desc: p.desc, date: p.date ? String(p.date).slice(0, 10) : '', amount: this.money(p.amount) }));
@@ -1442,7 +1460,8 @@ class Component extends DCLogic {
         in: 'Trades, acquisitions, weekly prizes (weeks 1–14) and playoff payouts',
         off: "Winnings paid, College Bowl Pick'em, Super Bowl squares, NFL Fantasy Playoffs and March Madness"
       }[tab],
-      updated: (() => {
+      archived: year < years[0],
+      updated: year < years[0] ? 'Final ledger · season closed' : (() => {
         const t = A.syncedAt ? new Date(A.syncedAt) : null;
         return t && !isNaN(t) ? 'Last updated ' + t.toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT' : '';
       })(),
@@ -1461,11 +1480,11 @@ class Component extends DCLogic {
       footNote: {
         draft: (year - 1) + ' balance is last season’s final balance. Pre-season balance = due by draft − paid.',
         in: 'Season end balance = pre-season balance + trades + acquisitions − prizes won. The Chihuahua Bowl winner’s transaction fees are waived.',
-        off: 'Contest winnings reduce the balance; winnings paid and squares entries add to it. Final balance carries into next season. Click a commish note to read it.'
+        off: 'Contest winnings reduce the balance; winnings paid and squares entries add to it. Final balance carries into next season. Dotted values carry a note: hover to read it, click to open it.'
       }[tab],
-      noteOpen: !!S.acctNote, note: S.acctNote || { team: '', text: '', meta: '' },
+      noteOpen: !!S.acctNote, note: Object.assign({ label: 'Commish note', team: '', text: '', meta: '' }, S.acctNote || {}),
       closeNote: () => this.setState({ acctNote: null }),
-      ratesOpen: !!S.ratesOpen,
+      ratesOpen: !!S.ratesOpen, ratesSub: year + ' season · what things cost, and what they pay',
       openRates: () => this.setState({ ratesOpen: true }),
       closeRates: () => this.setState({ ratesOpen: false }),
       stop: e => e.stopPropagation(),
@@ -1477,10 +1496,10 @@ class Component extends DCLogic {
             { label: "College Bowl Pick'em", amount: contestAmt },
             { label: 'NFL Fantasy Playoffs', amount: contestAmt },
             { label: 'March Madness bracket', amount: contestAmt }
-          ].concat(sqFees.length ? sqFees.map(row) : [{ label: 'Super Bowl squares', amount: 'Entry + payout' }]),
-          note: 'Each contest pays its winner. Squares charge an entry and pay out by quarter.' }
+          ],
+          note: 'Contest winners and Super Bowl Squares entry fee and winnings noted in the Off-season tab.' }
       ],
-      totalsCaption: (A.totals || []).length === 1 ? 'One season on record so far' : (A.totals || []).length + ' seasons on record',
+      totalsCaption: (A.totals || []).length === 1 ? 'One season on record so far' : (A.totals || []).length + ' seasons on record · click a season to open its ledger · ending balance below zero means the league owes franchises',
       totals: (A.totals || []).slice().sort((a, b) => b.year - a.year).map(t => ({
         year: t.year,
         dues: this.money(t.dues, { dash: true }),
@@ -1488,7 +1507,9 @@ class Component extends DCLogic {
         activity: this.money(t.activity_fees, { dash: true }),
         weekly: this.money(t.weekly_prizes, { dash: true }),
         playoff: this.money(t.playoff_prizes, { dash: true }),
-        outstanding: this.money(t.outstanding),
+        outstanding: this.money(A.balances.filter(b => +b.year === +t.year).reduce((a, b) => a + (+b.ending_balance || 0), 0)),
+        rowStyle: +t.year === year ? { background: 'color-mix(in srgb, var(--color-accent) 9%, transparent)' } : {},
+        yearStyle: { background: 'none', border: 0, padding: 0, fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer', color: +t.year === year ? 'var(--color-accent)' : 'inherit', fontWeight: +t.year === year ? 600 : 'inherit' },
         on: sel(+t.year)
       }))
     };
