@@ -2,7 +2,9 @@ name: ESPN ledger sync
 
 # Charges $3 per player add and per team in each processed trade, and awards
 # weekly prizes (Team / Player of the Week) for finished weeks 1-14 from Thursday
-# on, after ESPN's stat corrections.
+# on, after ESPN's stat corrections. Also records game results and keeps the
+# season's standings, titles, playoff results, MVPs and season counts current,
+# so the whole site follows the season (see scripts/espn_sync.py).
 #
 # GitHub can delay or silently drop scheduled runs, so this runs three times a
 # day. Every run re-reads the whole season and skips anything already recorded,
@@ -48,11 +50,15 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Sync fees and weekly prizes
+      - name: Sync from ESPN
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          SEASON: '2026'
-          CHARGE_ADDS_FROM: '2026-09-10'   # adds before Week 1 kicks off are free
+          # The season follows the calendar (August-December is that year's season,
+          # January-July the one before), and adds are free until the Thursday after
+          # Labor Day (NFL kickoff), the same as ESPN's Transaction Counter.
+          # Uncomment to override either:
+          # SEASON: '2027'
+          # CHARGE_ADDS_FROM: '2027-09-09'
         run: |
           args=""
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then

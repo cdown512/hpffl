@@ -67,8 +67,9 @@ a:hover{color:var(--color-accent-300)}
           </div>
         </sc-if>
       </div>
-      <a href="#" onClick="{{ goGallery }}" aria-current="{{ curGal }}">Gallery</a>
       <a href="#" onClick="{{ goAcct }}" aria-current="{{ curAcct }}">Accounting</a>
+      <a href="#" onClick="{{ goPrizes }}" aria-current="{{ curPrizes }}">Weekly Prizes</a>
+      <a href="#" onClick="{{ goGallery }}" aria-current="{{ curGal }}">Gallery</a>
     </div>
   </div>
 </header>
@@ -80,7 +81,7 @@ a:hover{color:var(--color-accent-300)}
     <div>
       <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--color-accent);margin-bottom:10px">Hyde Park Fantasy Football League</div>
       <h1 style="font-size:52px;margin:0 0 10px;letter-spacing:-0.03em">Thirty-two seasons of competition</h1>
-      <p class="text-muted" style="max-width:620px;font-size:14px;margin:0">League history from 1993 through 2025 (plus dynamically updated stats from the current 2026 season), across three record-keeping eras — paper sheets through 2002, Fanstar 2003–2013, ESPN since 2014. Season-level records begin in 2003; earlier years survive as titles only. One season is missing entirely: 1995, the strike year.</p>
+      <p class="text-muted" style="max-width:620px;font-size:14px;margin:0">{{ introLead }} across three record-keeping eras — paper sheets through 2002, Fanstar 2003–2013, ESPN since 2014. Season-level records begin in 2003; earlier years survive as titles only. One season is missing entirely: 1995, the strike year.</p>
     </div>
     <div style="display:flex;gap:8px;flex:none;align-items:center">
       <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-500);margin-right:4px">Era</span>
@@ -194,9 +195,10 @@ a:hover{color:var(--color-accent-300)}
             </div>
           </sc-for>
         </div>
-        <div style="display:flex;gap:14px;margin-top:12px;font-size:10px;color:var(--color-neutral-600)">
+        <div style="display:flex;align-items:center;gap:14px;margin-top:12px;font-size:10px;color:var(--color-neutral-600)">
           <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:6px;border-radius:2px;background:var(--color-accent-500);display:inline-block"></span>POTW</span>
           <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:6px;border-radius:2px;background:var(--color-accent-700);display:inline-block"></span>TOTW</span>
+          <a href="#" onClick="{{ goPrizes }}" style="font-size:12px;text-decoration:none;margin-left:auto">Go to Weekly Prizes →</a>
         </div>
       </div>
     </div>
@@ -364,7 +366,7 @@ a:hover{color:var(--color-accent-300)}
           </sc-for>
         </div>
         <div style="display:flex;gap:14px;margin-top:12px;font-size:10px;color:var(--color-neutral-600)">
-          <span>● Paper 1993–2002</span><span>● Fanstar 2003–2013</span><span>● ESPN 2014–2025</span>
+          <span>● Paper 1993–2002</span><span>● Fanstar 2003–2013</span><span>● ESPN {{ espnSpan }}</span>
         </div>
       </div>
 
@@ -898,6 +900,196 @@ a:hover{color:var(--color-accent-300)}
 </main>
 </sc-if>
 
+<sc-if value="{{ isPrizes }}" hint-placeholder-val="{{ false }}">
+<main data-screen-label="Weekly Prizes" style="max-width:1400px;margin:0 auto;padding:40px 40px 0">
+
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-bottom:28px">
+    <div style="flex:1;min-width:0">
+      <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--color-accent);margin-bottom:10px">Weekly Prizes</div>
+      <h1 style="font-size:44px;margin:0 0 8px;letter-spacing:-0.03em">{{ prizes.heading }}</h1>
+      <p class="text-muted" style="font-size:13.5px;margin:0;max-width:640px;text-wrap:pretty">{{ prizes.sub }}</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px;flex:none">
+      <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-neutral-500);text-align:right">Season</div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+        <sc-for list="{{ prizes.yearRows }}" as="row" hint-placeholder-count="3">
+          <div style="display:flex;gap:6px;justify-content:flex-end">
+            <sc-for list="{{ row.years }}" as="y" hint-placeholder-count="8">
+              <button class="{{ y.cls }}" onClick="{{ y.on }}" style="font-size:11.5px;padding:6px 11px">{{ y.label }}</button>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <section style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto;gap:1px;background:var(--color-divider);border-radius:var(--radius-md);overflow:hidden;margin-bottom:24px">
+    <div style="grid-column:span 2;grid-row:span 2;background:var(--color-surface);padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0">
+      <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-neutral-500)">Prize money awarded</div>
+      <div class="num" style="font-family:var(--font-heading);font-size:clamp(20px,2vw,28px);line-height:1;letter-spacing:-0.02em;white-space:nowrap">{{ prizes.total }}</div>
+      <div style="font-size:11px;color:var(--color-neutral-500);text-wrap:pretty">{{ prizes.totalSub }}</div>
+      <sc-if value="{{ prizes.pieHas }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;align-items:center;gap:20px;margin-top:8px;min-width:0">
+          <div style="flex:none;width:128px;height:128px">{{ prizes.pieSvg }}</div>
+          <div style="flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:12px;row-gap:3px;font-size:11.5px;align-items:center">
+            <sc-for list="{{ prizes.pie }}" as="sl" hint-placeholder-count="8">
+              <span style="display:flex;align-items:center;gap:7px;min-width:0"><span style="{{ sl.swatch }}"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ sl.name }}</span></span>
+              <span class="num" style="text-align:right;white-space:nowrap">{{ sl.won }}</span>
+              <span class="num" style="text-align:right;white-space:nowrap;color:var(--color-neutral-500)">{{ sl.pct }}</span>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+    <sc-for list="{{ prizes.stats }}" as="st" hint-placeholder-count="6">
+      <div style="background:var(--color-surface);padding:16px 16px;display:flex;flex-direction:column;gap:6px;min-width:0">
+        <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-neutral-500)">{{ st.label }}</div>
+        <div class="num" style="font-family:var(--font-heading);font-size:clamp(20px,2vw,28px);line-height:1;letter-spacing:-0.02em;white-space:nowrap">{{ st.value }}</div>
+        <div style="font-size:11px;color:var(--color-neutral-500);text-wrap:pretty">{{ st.sub }}</div>
+      </div>
+    </sc-for>
+  </section>
+
+  <sc-if value="{{ prizes.hasNote }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;gap:10px;align-items:flex-start;padding:12px 16px;margin-bottom:24px;border:1px solid var(--color-divider);border-radius:var(--radius-md);font-size:12px;color:var(--color-neutral-400);text-wrap:pretty">
+      <span style="display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border:1px solid var(--color-accent-300);color:var(--color-accent-300);border-radius:50%;font-size:10px;line-height:1;margin-top:1px">i</span>
+      <span>{{ prizes.note }}</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ prizes.hasWeeks }}" hint-placeholder-val="{{ false }}">
+  <section class="card elev-sm" style="padding:20px 4px 8px;margin-bottom:24px">
+    <div style="padding:0 20px 14px">
+      <h4 style="margin:0">Week by week</h4>
+      <div style="font-size:11px;color:var(--color-neutral-500)">{{ prizes.weeksCaption }}</div>
+    </div>
+    <div style="overflow:auto">
+    <table class="table" style="font-size:12.5px">
+      <thead>
+        <tr>
+          <th style="padding-left:16px;white-space:nowrap">Week</th>
+          <th style="white-space:nowrap">Team of the Week</th>
+          <th style="text-align:right;white-space:nowrap;padding-right:28px">Points</th>
+          <th style="white-space:nowrap">Player of the Week</th>
+          <th style="white-space:nowrap">Franchise</th>
+          <th style="text-align:right;white-space:nowrap;padding-right:16px">Points</th>
+        </tr>
+      </thead>
+      <tbody>
+        <sc-for list="{{ prizes.weeks }}" as="w" hint-placeholder-count="14">
+          <tr>
+            <td class="num" style="padding-left:16px;white-space:nowrap;color:var(--color-neutral-400)">{{ w.week }}</td>
+            <td style="white-space:nowrap">{{ w.team }}<span style="margin-left:6px;font-size:11px;color:var(--color-neutral-500)">{{ w.teamTie }}</span></td>
+            <td class="num" style="text-align:right;white-space:nowrap;padding-right:28px">{{ w.teamPts }}</td>
+            <td style="white-space:nowrap">{{ w.player }}<span style="margin-left:6px;font-size:11px;color:var(--color-neutral-500)">{{ w.playerTie }}</span></td>
+            <td style="white-space:nowrap;color:var(--color-neutral-300)">{{ w.playerTeam }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap;padding-right:16px">{{ w.playerPts }}</td>
+          </tr>
+        </sc-for>
+      </tbody>
+      <tfoot>
+        <tr style="border-top:1px solid var(--color-neutral-700)">
+          <td style="padding-left:16px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-neutral-400)">Average</td>
+          <td></td>
+          <td class="num" style="text-align:right;white-space:nowrap;padding-right:28px">{{ prizes.avgTeam }}</td>
+          <td></td>
+          <td></td>
+          <td class="num" style="text-align:right;white-space:nowrap;padding-right:16px">{{ prizes.avgPlayer }}</td>
+        </tr>
+      </tfoot>
+    </table>
+    </div>
+  </section>
+  </sc-if>
+
+  <section class="card elev-sm" style="padding:20px 4px 8px;margin-bottom:24px">
+    <div style="padding:0 20px 14px">
+      <h4 style="margin:0">{{ prizes.boardTitle }}</h4>
+      <div style="font-size:11px;color:var(--color-neutral-500)">{{ prizes.boardCaption }}</div>
+    </div>
+    <sc-if value="{{ prizes.boardEmpty }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:6px 20px 14px;font-size:12.5px;color:var(--color-neutral-600)">No weekly prize records for this season.</div>
+    </sc-if>
+    <sc-if value="{{ prizes.boardHas }}" hint-placeholder-val="{{ true }}">
+    <div style="overflow:auto">
+    <table class="table" style="font-size:12.5px">
+      <thead>
+        <tr>
+          <sc-for list="{{ prizes.cols }}" as="c" hint-placeholder-count="9">
+            <th style="{{ c.thStyle }}"><button onClick="{{ c.on }}" aria-sort="{{ c.aria }}" style="{{ c.btnStyle }}" style-hover="color:var(--color-text)">{{ c.label }}</button></th>
+          </sc-for>
+          <th style="width:16%;padding-right:16px"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <sc-for list="{{ prizes.board }}" as="b" hint-placeholder-count="12">
+          <tr>
+            <td class="num" style="padding-left:16px;color:var(--color-neutral-500)">{{ b.rank }}</td>
+            <td style="white-space:nowrap"><button onClick="{{ b.on }}" style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left" style-hover="color:var(--color-accent)">{{ b.name }}</button></td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ b.t }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ b.p }}</td>
+            <td class="num" style="text-align:right;white-space:nowrap">{{ b.n }}</td>
+            <sc-if value="{{ prizes.allTime }}" hint-placeholder-val="{{ true }}">
+              <td class="num" style="text-align:right;white-space:nowrap">{{ b.seasons }}</td>
+              <td class="num" style="text-align:right;white-space:nowrap">{{ b.perSeason }}</td>
+              <td class="num" style="text-align:right;white-space:nowrap">{{ b.winPct }}</td>
+            </sc-if>
+            <td class="num" style="text-align:right;white-space:nowrap;font-weight:500">{{ b.won }}</td>
+            <td style="padding-right:16px">
+              <div style="display:flex;height:7px;border-radius:3px;background:var(--color-neutral-900);overflow:hidden">
+                <div style="{{ b.tBar }}"></div><div style="{{ b.pBar }}"></div>
+              </div>
+            </td>
+          </tr>
+        </sc-for>
+      </tbody>
+    </table>
+    </div>
+    <div style="display:flex;gap:14px;padding:10px 20px 6px;font-size:10px;color:var(--color-neutral-600)">
+      <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:6px;border-radius:2px;background:var(--color-accent-700);display:inline-block"></span>Team of the Week $</span>
+      <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:6px;border-radius:2px;background:var(--color-accent-500);display:inline-block"></span>Player of the Week $</span>
+    </div>
+    </sc-if>
+  </section>
+
+  <section class="card elev-sm" style="padding:20px 4px 8px;margin-bottom:24px">
+    <div style="padding:0 20px 14px">
+      <h4 style="margin:0">Season by season</h4>
+      <div style="font-size:11px;color:var(--color-neutral-500)">{{ prizes.seasonsCaption }}</div>
+    </div>
+    <div style="overflow:auto">
+    <table class="table" style="font-size:12.5px">
+      <thead>
+        <tr>
+          <th style="padding-left:16px">Season</th>
+          <th style="text-align:right;white-space:nowrap">Weeks</th>
+          <th style="text-align:right;white-space:nowrap">Prize</th>
+          <th style="text-align:right;white-space:nowrap">Team of the Week</th>
+          <th style="text-align:right;white-space:nowrap">Player of the Week</th>
+          <th style="text-align:right;white-space:nowrap">Awarded</th>
+          <th style="white-space:nowrap;padding-left:28px;padding-right:16px">On record</th>
+        </tr>
+      </thead>
+      <tbody>
+        <sc-for list="{{ prizes.seasons }}" as="s" hint-placeholder-count="12">
+          <tr style="{{ s.rowStyle }}">
+            <td class="num" style="padding-left:16px;white-space:nowrap"><button onClick="{{ s.on }}" style="{{ s.yearStyle }}" style-hover="color:var(--color-accent)">{{ s.year }}</button></td>
+            <td class="num" style="text-align:right">{{ s.weeks }}</td>
+            <td class="num" style="text-align:right">{{ s.prize }}</td>
+            <td class="num" style="text-align:right">{{ s.t }}</td>
+            <td class="num" style="text-align:right">{{ s.p }}</td>
+            <td class="num" style="text-align:right;font-weight:500">{{ s.won }}</td>
+            <td style="white-space:nowrap;padding-left:28px;padding-right:16px;font-size:12px"><span style="{{ s.covStyle }}">{{ s.coverage }}</span></td>
+          </tr>
+        </sc-for>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+</main>
+</sc-if>
+
 <sc-if value="{{ acct.ratesOpen }}" hint-placeholder-val="{{ false }}">
   <div class="dialog-backdrop" onClick="{{ acct.closeRates }}" style="position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:40px">
     <div class="dialog elev-lg" role="dialog" aria-label="Rates and prizes" onClick="{{ acct.stop }}" style="width:min(560px,92vw);max-height:86vh;overflow:auto;padding:24px 26px">
@@ -977,7 +1169,7 @@ a:hover{color:var(--color-accent-300)}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1200},&quot;gridMetric&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;championships&quot;,&quot;points&quot;,&quot;winpct&quot;],&quot;default&quot;:&quot;championships&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Season grid&quot;},&quot;showFunStats&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Dashboard&quot;}}">
 class Component extends DCLogic {
-  state = { screen: 'dashboard', teamId: null, era: 'all', activeOnly: true, sort: 'pct', galleryYears: [], galleryTeams: [], galleryAsc: false, stripL: false, stripR: false, teamMenu: false, gridActive: true, lightbox: null };
+  state = { screen: 'dashboard', teamId: null, era: 'all', activeOnly: true, sort: 'pct', galleryYears: [], galleryTeams: [], galleryAsc: false, stripL: false, stripR: false, teamMenu: false, gridActive: true, lightbox: null, prizeYear: null, prizeSort: null };
 
   constructor(props) { super(props); this.build(); }
   componentDidMount() {
@@ -1010,6 +1202,7 @@ class Component extends DCLogic {
   }
   routeFor(s) {
     if (s.screen === 'accounting') return '#/accounting';
+    if (s.screen === 'prizes') return '#/weekly-prizes';
     if (s.screen === 'gallery') return '#/gallery';
     if (s.screen === 'team') return s.teamId ? '#/team/' + encodeURIComponent(s.teamId) : '#/team';
     return '#/';
@@ -1019,6 +1212,7 @@ class Component extends DCLogic {
     if (!h) return { screen: 'dashboard' };
     const parts = h.split('/');
     if (parts[0] === 'accounting') return { screen: 'accounting' };
+    if (parts[0] === 'weekly-prizes') return { screen: 'prizes' };
     if (parts[0] === 'gallery') return { screen: 'gallery' };
     if (parts[0] === 'team') {
       const name = parts[1] ? decodeURIComponent(parts[1]) : null;
@@ -1170,6 +1364,8 @@ class Component extends DCLogic {
     const D = window.HPFFL_DATA;
     this.ready = !!D;
     this.franchises = []; this.rows = []; this.champs = {}; this.byTeam = {}; this.byYear = {}; this.leagueSeasons = [];
+    // curYear: the newest season with games or a champion; doneYear: the newest with a champion.
+    this.curYear = 2025; this.doneYear = 2025;
     this.espnYears = []; for (let y = 2014; y <= 2025; y++) this.espnYears.push(y);
     this.gridYears = this.espnYears.slice(); this.pfYears = this.espnYears.slice();
     this.seasonYears = [];
@@ -1182,12 +1378,16 @@ class Component extends DCLogic {
     // a champion — 2026 exists for the accounting ledger but has not been played.
     const played = {}; D.seasons.forEach(s => { played[s.y] = true; });
     this.seasonYears = D.leagueSeasons.filter(s => s.year !== 1995 && (played[s.year] || D.champs[s.year])).map(s => s.year);
+    this.curYear = Math.max.apply(null, [2025].concat(this.seasonYears));
+    this.doneYear = Math.max.apply(null, [2025].concat(Object.keys(D.champs).map(Number)));
+    this.espnYears = []; for (let y = 2014; y <= this.curYear; y++) this.espnYears.push(y);
+    this.gridYears = this.espnYears.slice(); this.pfYears = this.espnYears.slice();
 
     this.franchises = D.franchises.map(f => {
       const rs = D.seasons.filter(s => s.fid === f.id);
       return {
         id: f.id, name: f.name, active: f.active, first: f.first, last: f.last,
-        lastSeason: f.last == null ? 2025 : f.last,
+        lastSeason: f.last == null ? this.curYear : f.last,
         owners: f.owners || [], formerOwners: f.formerOwners || [], formerNames: f.formerNames || [],
         leagueSeasons: f.leagueSeasons || null, notes: f.notes || null,
         legacy: !rs.some(s => (s.w + s.l + s.t) > 0)
@@ -1245,7 +1445,7 @@ class Component extends DCLogic {
   }
 
   buildStandings(era, activeOnly, sort) {
-    const eb = { all: [1993, 2025], paper: [1993, 2002], fanstar: [2003, 2013], espn: [2014, 2025] }[era] || [1993, 2025];
+    const eb = { all: [1993, this.curYear], paper: [1993, 2002], fanstar: [2003, 2013], espn: [2014, this.curYear] }[era] || [1993, this.curYear];
     let list = this.franchises.filter(f => !activeOnly || f.active).map(f => {
       const t = this.totals(f.name, era);
       const seasonPcts = (this.byTeam[f.name] || []).filter(r => !r.blank).map(r => r.w / (r.w + r.l + r.t));
@@ -1350,6 +1550,221 @@ class Component extends DCLogic {
     if (!v && o.dash) return '—';
     const s = '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return v < 0 ? '-' + s : s;
+  }
+  // ───────────── Weekly Prizes page ─────────────
+  // Counts come from each franchise-season's potw / totw (halves = shared weeks);
+  // where weekly_prizes has week-by-week winners (2018 on), those replace the counts.
+  // Donut of prize money by franchise; a 2px surface gap between slices, title on hover.
+  prizePieSvg(rows, total, fmt) {
+    const E = React.createElement, R = 60, r = 36, C = 64, k = [];
+    let a0 = -Math.PI / 2;
+    const pt = (rad, a) => [C + rad * Math.cos(a), C + rad * Math.sin(a)];
+    rows.forEach((row, i) => {
+      const frac = row.won / total; if (frac <= 0) return;
+      const a1 = a0 + frac * Math.PI * 2;
+      const title = row.name + ' — ' + fmt(row.won) + ' (' + Math.round(frac * 100) + '%), ' + (Math.round(row.n * 10) / 10) + ' prizes';
+      if (frac >= 0.9999) {
+        k.push(E('g', { key: i }, E('title', null, title), E('circle', { cx: C, cy: C, r: (R + r) / 2, fill: 'none', stroke: row.color, strokeWidth: R - r })));
+      } else {
+        const [x0, y0] = pt(R, a0), [x1, y1] = pt(R, a1), [x2, y2] = pt(r, a1), [x3, y3] = pt(r, a0), big = a1 - a0 > Math.PI ? 1 : 0;
+        const d = 'M' + x0 + ' ' + y0 + 'A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + 'A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + x3 + ' ' + y3 + 'Z';
+        k.push(E('g', { key: i }, E('title', null, title), E('path', { d, fill: row.color, stroke: 'var(--color-surface)', strokeWidth: 2, strokeLinejoin: 'round' })));
+      }
+      a0 = a1;
+    });
+    return E('svg', { viewBox: '0 0 128 128', role: 'img', 'aria-label': 'Share of weekly prize money by franchise', style: { width: '100%', height: '100%', display: 'block' } }, k);
+  }
+  buildPrizes() {
+    const S = this.state;
+    const amt = y => y <= 2005 ? 20 : (y <= 2013 ? 25 : 50);
+    const regWeeks = y => y <= 2020 ? 12 : (y <= 2022 ? 13 : 14);
+    const cnt = n => { const v = Math.round((+n || 0) * 10) / 10; return Number.isInteger(v) ? String(v) : v.toFixed(1); };
+    const money0 = n => { const v = Math.round((+n || 0) * 100) / 100; return '$' + v.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
+    const nameOf = id => (this.fById && this.fById[id] && this.fById[id].name) || '—';
+    const goTeam = name => () => this.setState({ screen: 'team', teamId: name }, () => this.scrollTop());
+    const detail = (((typeof window !== 'undefined' && window.HPFFL_PRIZES) || [])).filter(e => e && e.franchise_id && e.week != null);
+    const detYears = {}; detail.forEach(e => { detYears[+e.year] = true; });
+    const lastYear = Math.max.apply(null, [2025].concat(Object.keys(detYears).map(Number)));
+    const years = []; for (let y = lastYear; y >= 2003; y--) years.push(y);
+
+    // Tally per franchise-season: Team of the Week (t), Player of the Week (p), dollars won.
+    const cell = {};
+    const add = (y, name, kind, n, won) => { const k = y + '|' + name; const c = cell[k] || (cell[k] = { y, name, t: 0, p: 0, won: 0 }); c[kind] += n; c.won += won; };
+    detail.forEach(e => { const sh = e.share == null ? 1 : +e.share; add(+e.year, nameOf(e.franchise_id), e.prize === 'totw' ? 't' : 'p', sh, e.amount != null ? +e.amount : amt(+e.year) * sh); });
+    (this.rows || []).forEach(r => {
+      if (r.y < 2003 || detYears[r.y]) return;
+      if (r.totw) add(r.y, r.f, 't', +r.totw, +r.totw * amt(r.y));
+      if (r.potw) add(r.y, r.f, 'p', +r.potw, +r.potw * amt(r.y));
+    });
+    const cells = Object.keys(cell).map(k => cell[k]);
+
+    const yr = {}; years.forEach(y => { yr[y] = { y, t: 0, p: 0, won: 0, detail: !!detYears[y], weeks: regWeeks(y) }; });
+    cells.forEach(c => { const s = yr[c.y]; if (s) { s.t += c.t; s.p += c.p; s.won += c.won; } });
+    years.forEach(y => { if (detYears[y]) yr[y].played = Math.max.apply(null, detail.filter(e => +e.year === y).map(e => +e.week)); });
+    const cov = s => s.detail ? (s.played < s.weeks ? 'Week by week, with details · through Week ' + s.played : 'Week by week, with details')
+      : (!s.t && !s.p ? 'Not on record' : (!s.p ? 'Team of the Week counts only' : 'Prize counts only'));
+    const ranges = list => { const out = []; list.slice().sort((a, b) => a - b).forEach(y => { const l = out[out.length - 1]; if (l && l[1] === y - 1) l[1] = y; else out.push([y, y]); }); return out.map(r => r[0] === r[1] ? String(r[0]) : r[0] + '–' + r[1]).join(', '); };
+    const none = years.filter(y => !yr[y].t && !yr[y].p), noP = years.filter(y => yr[y].t && !yr[y].p);
+    const firstDetail = Math.min.apply(null, Object.keys(detYears).map(Number).concat([9999]));
+
+    const year = years.indexOf(+S.prizeYear) >= 0 ? +S.prizeYear : null;
+    const sel = n => () => this.setState({ prizeYear: n }, () => this.scrollTop());
+    const scope = year == null ? cells : cells.filter(c => c.y === year);
+    const det = year == null ? detail : detail.filter(e => +e.year === year);
+
+    // Franchise board.
+    const fr = {};
+    scope.forEach(c => { const f = fr[c.name] || (fr[c.name] = { name: c.name, t: 0, p: 0, won: 0, tWon: 0 }); f.t += c.t; f.p += c.p; f.won += c.won; });
+    // Split dollars between the two prizes for the bar.
+    scope.forEach(c => { const f = fr[c.name]; const per = c.t + c.p ? c.won / (c.t + c.p) : 0; f.tWon += c.t * per; });
+    const list = Object.keys(fr).map(k => fr[k]).filter(f => f.t + f.p > 0).sort((a, b) => (b.won - a.won) || ((b.t + b.p) - (a.t + a.p)) || a.name.localeCompare(b.name));
+    const maxWon = Math.max.apply(null, list.map(f => f.won).concat([1]));
+    // Seasons = seasons the franchise played that have full or partial weekly prize data;
+    // available = the prizes on offer in those seasons (both prizes, or Team of the Week alone
+    // where Player of the Week wasn't recorded; a season in progress counts its weeks so far).
+    const recYears = years.filter(y => yr[y].t + yr[y].p > 0 || yr[y].detail);
+    const offered = y => (yr[y].detail ? yr[y].played : yr[y].weeks) * ((yr[y].p > 0 || yr[y].detail) ? 2 : 1);
+    const activeNames = this.franchises.filter(x => x.active).map(x => x.name);
+    const playedIn = {};
+    recYears.forEach(y => {
+      const rs = (this.byYear[y] || []).filter(r => !r.blank);
+      (rs.length ? rs.map(r => r.f) : activeNames).forEach(n => { (playedIn[n] = playedIn[n] || {})[y] = true; });
+    });
+    cells.forEach(c => { if (c.t + c.p > 0) (playedIn[c.name] = playedIn[c.name] || {})[c.y] = true; });
+    const seasonsOf = name => Object.keys(playedIn[name] || {}).length;
+    const availOf = name => Object.keys(playedIn[name] || {}).reduce((a, y) => a + offered(+y), 0);
+    const sYr = year == null ? null : yr[year];
+    const potwKnown = year == null || sYr.p > 0 || sYr.detail;
+    // Sortable columns; # is the rank by dollars won.
+    const sortKey = (S.prizeSort && S.prizeSort.key) || 'rank';
+    const defDir = k => (k === 'rank' || k === 'name') ? 1 : -1;
+    const sortDir = (S.prizeSort && S.prizeSort.dir) || defDir(sortKey);
+    const raw = list.map((f, i) => { const sn = seasonsOf(f.name), av = availOf(f.name), n = f.t + f.p; return { f, rank: i + 1, name: f.name, t: f.t, p: f.p, n, seasons: sn, per: sn ? n / sn : -1, pct: av ? n / av : -1, won: f.won }; });
+    raw.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; const c = typeof x === 'string' ? x.localeCompare(y) : x - y; return (c * sortDir) || (a.rank - b.rank); });
+    const board = raw.map(r => ({
+      rank: r.rank, name: r.name, on: goTeam(r.name),
+      seasons: r.seasons || '—', perSeason: r.per >= 0 ? r.per.toFixed(2) : '—', winPct: r.pct >= 0 ? (r.pct * 100).toFixed(2) + '%' : '—',
+      t: cnt(r.t), p: potwKnown ? cnt(r.p) : '—', n: cnt(r.n), won: money0(r.won),
+      tBar: { height: '100%', width: (r.f.tWon / maxWon * 100).toFixed(2) + '%', background: 'var(--color-accent-700)' },
+      pBar: { height: '100%', width: ((r.f.won - r.f.tWon) / maxWon * 100).toFixed(2) + '%', background: 'var(--color-accent-500)' }
+    }));
+    const sortBy = k => () => this.setState({ prizeSort: { key: k, dir: sortKey === k ? -sortDir : defDir(k) } });
+    const colDefs = [['rank', '#', 'left'], ['name', 'Team', 'left'], ['t', 'Team of the Week', 'right'], ['p', 'Player of the Week', 'right'], ['n', 'Prizes', 'right']]
+      .concat(year == null ? [['seasons', 'Seasons', 'right'], ['per', 'Prizes / season', 'right'], ['pct', 'Prize win %', 'right']] : [])
+      .concat([['won', 'Won', 'right']]);
+    const cols = colDefs.map(([k, label, al], i) => {
+      const on = sortKey === k;
+      return {
+        label: label + (on ? (sortDir > 0 ? ' ↑' : ' ↓') : ''), on: sortBy(k), aria: on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none',
+        thStyle: Object.assign({ textAlign: al, whiteSpace: 'nowrap' }, i === 0 ? { paddingLeft: '16px', width: '36px' } : {}),
+        btnStyle: { background: 'none', border: 0, padding: 0, font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', cursor: 'pointer', color: on ? 'var(--color-text)' : 'inherit' }
+      };
+    });
+
+    // Headline numbers.
+    const totalWon = scope.reduce((a, c) => a + c.won, 0), totalN = scope.reduce((a, c) => a + c.t + c.p, 0);
+    const top = list[0], tops = top ? list.filter(f => Math.abs(f.won - top.won) < 0.005) : [];
+    const leader = k => { const m = Math.max.apply(null, list.map(f => f[k]).concat([0])); const who = list.filter(f => f[k] === m && m > 0).map(f => f.name); return { m, who }; };
+    const lt = leader('t'), lp = leader('p');
+    const best = kind => det.filter(e => e.prize === kind && e.points != null).sort((a, b) => +b.points - +a.points)[0];
+    const bt = best('totw'), bp = best('potw');
+    const when = e => 'Week ' + e.week + (year == null ? ', ' + e.year : '');
+    const recSince = 'Weekly scores on record from ' + (firstDetail < 9999 ? firstDetail : '—');
+    // Averages of the winning scores (seasons with weekly detail).
+    const avgOf = kind => { const v = det.filter(e => e.prize === kind && e.points != null); const byW = {}; v.forEach(e => { byW[e.year + ':' + e.week] = +e.points; }); const a = Object.keys(byW).map(k => byW[k]); return a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null; };
+    const aT = avgOf('totw'), aP = avgOf('potw');
+    const bestSeason = cells.filter(c => c.t + c.p > 0).sort((a, b) => ((b.t + b.p) - (a.t + a.p)) || (b.won - a.won))[0];
+    const stats = [
+      { label: 'Top earner', value: top ? money0(top.won) : '—', sub: !top ? 'No prizes on record' : (tops.length > 1 ? tops.map(f => f.name).join(' · ') : top.name + ' · ' + cnt(top.t) + ' TOTW · ' + (potwKnown ? cnt(top.p) : '—') + ' POTW') },
+      { label: 'Most Team of the Week', value: lt.m ? cnt(lt.m) : '—', sub: lt.who.length ? lt.who.join(' · ') : 'Not on record' },
+      { label: 'Most Player of the Week', value: lp.m ? cnt(lp.m) : '—', sub: lp.who.length ? lp.who.join(' · ') : 'Not on record' },
+      { label: 'Best team week', value: bt ? (+bt.points).toFixed(1) : '—', sub: bt ? nameOf(bt.franchise_id) + ' · ' + when(bt) : recSince },
+      { label: 'Best player week', value: bp ? (+bp.points).toFixed(1) : '—', sub: bp ? (bp.player || '—') + ' (' + nameOf(bp.franchise_id) + ') · ' + when(bp) : recSince },
+      year == null
+        ? { label: 'Best single season', value: bestSeason ? cnt(bestSeason.t + bestSeason.p) + ' prizes' : '—', sub: bestSeason ? bestSeason.name + ' · ' + bestSeason.y + ' · ' + money0(bestSeason.won) : '' }
+        : { label: 'Average winning score', value: aT || '—', sub: aT ? 'Team of the Week · Player of the Week ' + (aP || '—') : recSince }
+    ];
+    // Share of the prize money: the leading seven franchises, the rest as Other.
+    const PIE = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef'];
+    const pieRows = list.slice(0, 7).map((f, i) => ({ name: f.name, won: f.won, n: f.t + f.p, color: PIE[i] }));
+    const rest = list.slice(7);
+    if (rest.length) pieRows.push({ name: 'Other (' + rest.length + ')', won: rest.reduce((a, f) => a + f.won, 0), n: rest.reduce((a, f) => a + f.t + f.p, 0), color: 'var(--color-neutral-600)' });
+    const pieTotal = pieRows.reduce((a, r) => a + r.won, 0);
+
+    // Week by week (seasons with weekly detail).
+    const weeks = [];
+    let avgT = '', avgP = '';
+    if (year != null && sYr.detail) {
+      const byWk = {}; det.forEach(e => { (byWk[e.week] = byWk[e.week] || { totw: [], potw: [] })[e.prize === 'totw' ? 'totw' : 'potw'].push(e); });
+      const tp = [], pp = [];
+      Object.keys(byWk).map(Number).sort((a, b) => a - b).forEach(w => {
+        const t = byWk[w].totw, p = byWk[w].potw;
+        if (t[0] && t[0].points != null) tp.push(+t[0].points); if (p[0] && p[0].points != null) pp.push(+p[0].points);
+        weeks.push({
+          week: w,
+          team: t.length ? t.map(e => nameOf(e.franchise_id)).join(' / ') : '—', teamTie: t.length > 1 ? 'tie' : '',
+          teamPts: t[0] && t[0].points != null ? (+t[0].points).toFixed(1) : '—',
+          player: p.length ? p.map(e => e.player || '—').join(' / ') : '—', playerTie: p.length > 1 ? 'tie' : '',
+          playerTeam: p.map(e => nameOf(e.franchise_id)).join(' / '),
+          playerPts: p[0] && p[0].points != null ? (+p[0].points).toFixed(1) : '—'
+        });
+      });
+      const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '—';
+      avgT = avg(tp); avgP = avg(pp);
+    }
+
+    // Notes on what is and isn't on record.
+    const rules = 'Prize: $20 a week 2003–2005, $25 2006–2013, $50 since 2014. Regular season: 12 weeks through 2020, 13 in 2021–2022, 14 since 2023.';
+    let note = '';
+    if (year == null) {
+      note = 'Weekly prizes began with the 2003 Fanstar season. ' + rules + ' Not on record: ' + (none.length ? 'any weekly prizes for ' + ranges(none) : 'nothing') + (noP.length ? '; Player of the Week for ' + ranges(noP) : '') + '. Weekly winners, points and players are on record from ' + firstDetail + '; earlier seasons have prize counts only, so dollar totals cover the seasons on record.';
+    } else if (!sYr.detail) {
+      note = !sYr.t && !sYr.p ? 'No weekly prize records exist for ' + year + '.'
+        : (!sYr.p ? year + ': Team of the Week counts only — Player of the Week was not recorded, and weekly winners and points are not on record.'
+        : year + ': prize counts only — weekly winners and points are not on record.');
+    } else if (sYr.played < sYr.weeks) note = year + ' is in progress: through Week ' + sYr.played + ' of ' + sYr.weeks + '.';
+
+    const purse = y => regWeeks(y) * 2 * amt(y);
+    const yb = y => ({ label: String(y), cls: 'btn ' + (y === year ? 'btn-primary' : 'btn-secondary'), on: sel(y) });
+    const dec = (a, b) => years.filter(y => y >= a && y <= b).map(yb);
+    return {
+      allTime: year == null,
+      total: totalN ? money0(totalWon) : '—',
+      totalSub: year == null ? cnt(totalN) + ' prizes across ' + years.filter(y => yr[y].t + yr[y].p > 0).length + ' seasons on record' : (sYr.t + sYr.p ? cnt(totalN) + ' prizes at $' + amt(year) + ' each' : 'Not on record'),
+      pieHas: pieTotal > 0, pieSvg: pieTotal > 0 ? this.prizePieSvg(pieRows, pieTotal, money0) : null,
+      pie: pieRows.map(r => ({ name: r.name, won: money0(r.won), pct: Math.round(r.won / pieTotal * 100) + '%',
+        swatch: { width: '9px', height: '9px', borderRadius: '2px', flex: 'none', background: r.color } })),
+      yearRows: [
+        { years: [{ label: 'All-time', cls: 'btn ' + (year == null ? 'btn-primary' : 'btn-secondary'), on: sel(null) }].concat(dec(2020, 9999)) },
+        { years: dec(2010, 2019) },
+        { years: dec(2003, 2009) }
+      ],
+      heading: year == null ? 'Weekly prizes' : year + ' weekly prizes',
+      sub: year == null
+        ? 'Team of the Week and Player of the Week, every season on record — what each franchise has won, and the best weeks since weekly scores were kept.'
+        : regWeeks(year) + '-week regular season · $' + amt(year) + ' for Team of the Week and Player of the Week · $' + purse(year).toLocaleString('en-US') + ' purse.',
+      years: [{ label: 'All-time', cls: 'btn ' + (year == null ? 'btn-primary' : 'btn-secondary'), on: sel(null) }]
+        .concat(years.map(y => ({ label: String(y), cls: 'btn ' + (y === year ? 'btn-primary' : 'btn-secondary'), on: sel(y) }))),
+      stats, note, hasNote: !!note,
+      hasWeeks: weeks.length > 0, weeks, avgTeam: avgT, avgPlayer: avgP,
+      weeksCaption: 'Team of the Week is the high team score; Player of the Week the high-scoring starter, team defenses included. Ties split the prize.',
+      boardTitle: year == null ? 'Weekly prize money by franchise' : 'By franchise',
+      boardCaption: year == null
+        ? 'All-time, from the seasons on record — each prize at that season’s rate. Halves are shared weeks. Seasons = seasons with full or partial Weekly Prize data available. Prize Win % = Total prizes won / Total available prizes.'
+        : (!(sYr.t + sYr.p) && !sYr.detail ? 'Nothing on record for ' + year + '.' : sYr.detail ? 'Prizes won in ' + year + ' at $' + amt(year) + ' each.' : 'Prize counts for ' + year + ' at $' + amt(year) + ' each.' + (potwKnown ? '' : ' Player of the Week not on record.')),
+      board, cols, boardHas: board.length > 0, boardEmpty: board.length === 0,
+      seasonsCaption: 'Click a season to open it. Awarded = prizes on record × that season’s rate.',
+      seasons: years.map(y => {
+        const s = yr[y], on = y === year, any = s.t + s.p > 0;
+        return {
+          year: y, on: sel(y), weeks: s.detail && s.played < s.weeks ? s.played + ' of ' + s.weeks : s.weeks, prize: '$' + amt(y),
+          t: any ? cnt(s.t) : '—', p: s.p || s.detail ? cnt(s.p) : '—', won: any ? money0(s.won) : '—',
+          coverage: cov(s), covStyle: { color: s.detail ? 'var(--color-neutral-300)' : (any ? 'var(--color-neutral-500)' : 'var(--color-accent-300)') },
+          rowStyle: on ? { background: 'color-mix(in srgb, var(--color-accent) 9%, transparent)' } : {},
+          yearStyle: { background: 'none', border: 0, padding: 0, fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer', color: on ? 'var(--color-accent)' : 'inherit', fontWeight: on ? 600 : 'inherit' }
+        };
+      })
+    };
   }
   buildAcct() {
     const A = (typeof window !== 'undefined' && window.HPFFL_ACCOUNTING) || null;
@@ -1694,10 +2109,11 @@ class Component extends DCLogic {
     const P = this.props, S = this.state;
     const metric = P.gridMetric || 'championships';
     const era = S.era;
-    const eraLabels = { all: 'All-time', paper: 'Paper 93–02', fanstar: 'Fanstar 03–13', espn: 'ESPN 14–25' };
-    if (!this.ready) return { isDash: true, isTeam: false, isGallery: false, isAcct: false, acct: this.buildAcct(), headerStats: [], standings: [], standingsCaption: 'Loading league database…', lightbox: { open: false, teams: [] } };
+    const eraLabels = { all: 'All-time', paper: 'Paper 93–02', fanstar: 'Fanstar 03–13', espn: 'ESPN 14–' + String(this.curYear).slice(2) };
+    if (!this.ready) return { isDash: true, isTeam: false, isGallery: false, isAcct: false, isPrizes: false, acct: this.buildAcct(), headerStats: [], standings: [], standingsCaption: 'Loading league database…', lightbox: { open: false, teams: [] } };
 
-    const bounds = { all: [1993, 2025], paper: [1993, 2002], fanstar: [2003, 2013], espn: [2014, 2025] }[era];
+    const bounds = { all: [1993, this.curYear], paper: [1993, 2002], fanstar: [2003, 2013], espn: [2014, this.curYear] }[era];
+    const inProgress = this.curYear > this.doneYear;
     const inEra = y => y >= bounds[0] && y <= bounds[1];
     const eraRows = era === 'all' ? this.rows : this.rows.filter(r => r.era === era);
     const gridSpan = this.gridYears.filter(y => era === 'all' || this.eraOf(y) === era);
@@ -1721,7 +2137,7 @@ class Component extends DCLogic {
     const headerStats = [
       { label: era === 'all' ? 'Founded' : 'Era span', value: era === 'all' ? '1993' : bounds[0] + '–' + bounds[1], sub: era === 'all' ? titles + ' seasons completed' : played + ' seasons played' },
       { label: 'Seasons on record', value: String(played), sub: inEra(1995) ? '1995 strike year — no season' : eraLabels[era] },
-      { label: 'Titles awarded', value: String(titles), sub: era === 'all' ? '2026 season in progress' : eraLabels[era] },
+      { label: 'Titles awarded', value: String(titles), sub: era === 'all' ? (inProgress ? this.curYear + ' season in progress' : 'through ' + this.doneYear) : eraLabels[era] },
       { label: 'Franchises', value: String(eraFranchises.length), sub: activeCount + ' active today' },
       { label: 'Games on record', value: games.toLocaleString(), sub: 'regular season, from ' + wlYears[0] },
       { label: 'Playoff games', value: poGames.toLocaleString(), sub: bowlGames + ' consolation-bowl berths' },
@@ -2128,13 +2544,14 @@ class Component extends DCLogic {
     }
 
     return {
-      isDash: S.screen === 'dashboard', isTeam: S.screen === 'team', isGallery: S.screen === 'gallery', isAcct: S.screen === 'accounting',
-      acct: this.buildAcct(),
-      curDash: S.screen === 'dashboard' ? 'page' : null, curTeam: S.screen === 'team' ? 'page' : null, curGal: S.screen === 'gallery' ? 'page' : null, curAcct: S.screen === 'accounting' ? 'page' : null,
+      isDash: S.screen === 'dashboard', isTeam: S.screen === 'team', isGallery: S.screen === 'gallery', isAcct: S.screen === 'accounting', isPrizes: S.screen === 'prizes',
+      acct: this.buildAcct(), prizes: S.screen === 'prizes' ? this.buildPrizes() : {},
+      curDash: S.screen === 'dashboard' ? 'page' : null, curTeam: S.screen === 'team' ? 'page' : null, curGal: S.screen === 'gallery' ? 'page' : null, curAcct: S.screen === 'accounting' ? 'page' : null, curPrizes: S.screen === 'prizes' ? 'page' : null,
       goDash: e => { e.preventDefault(); this.setState({ screen: 'dashboard' }); },
       goTeam: e => { e.preventDefault(); this.setState({ screen: 'team' }, () => this.scrollTop()); },
       goGallery: e => { e.preventDefault(); this.setState({ screen: 'gallery' }); },
       goAcct: e => { e.preventDefault(); this.setState({ screen: 'accounting' }, () => this.scrollTop()); },
+      goPrizes: e => { e.preventDefault(); this.setState({ screen: 'prizes' }, () => this.scrollTop()); },
       goGalleryTeam: e => { e.preventDefault(); this.setState({ screen: 'gallery', galleryYears: [], galleryTeams: [f.name] }, () => this.scrollTop()); },
       goGalleryAll: e => { e.preventDefault(); this.setState({ screen: 'gallery', galleryYears: [], galleryTeams: [] }, () => this.scrollTop()); },
       teamId: f.name,
@@ -2165,6 +2582,8 @@ class Component extends DCLogic {
       sortBy: { seasons: () => this.setState({ sort: 'seasons' }), pct: () => this.setState({ sort: 'pct' }), champs: () => this.setState({ sort: 'champs' }), pa: () => this.setState({ sort: 'pa' }), pf: () => this.setState({ sort: 'pf' }) },
       titleCaption: champList.length + ' of ' + eraFranchises.length + ' franchises have won at least one · ' + eraLabels[era],
       champLeaders, prizeLeaders, timeline,
+      introLead: 'League history from 1993 through ' + this.doneYear + (inProgress ? ' (plus dynamically updated stats from the current ' + this.curYear + ' season),' : ','),
+      espnSpan: '2014–' + this.curYear,
       poLedger, lillyBoard, chihuahuaBoard,
       scoringCaption: 'Average points per team per game, all franchises. Band spans the highest- and lowest-scoring team of each season.' + (scoringData.dots.length && inEra(2007) ? ' 2007–08 scoring was never recorded — hence the gap.' : ''),
       timelineCaption: 'Every title from ' + bounds[0] + ' through ' + bounds[1] + '.' + (inEra(1995) ? ' 1995 was never played.' : ''),

@@ -67,7 +67,7 @@
     soft('ledger_entries?select=*&kind=in.(side_game_entry,side_game_winnings,winnings_paid,playoff_prize)&order=year.desc'),
     soft('accounting_notes?select=*'),
     soft('sync_status?select=job,last_run_at&job=eq.espn-sync'),
-    soft('weekly_prizes?select=year,week,prize,franchise_id,share,amount,player,points&year=gte.2021&order=year.desc,week.asc')
+    soft('weekly_prizes?select=year,week,prize,franchise_id,share,amount,player,points&order=year.desc,week.asc')
   ]).then(function (res) {
     var fr = res[0], ls = res[1], se = res[2], ph = res[3];
     var nameById = {};
@@ -114,6 +114,8 @@
         sort: p.sort == null ? 0 : +p.sort
       };
     }));
+
+    lock('HPFFL_PRIZES', res[12] || []);
 
     lock('HPFFL_ACCOUNTING', {
       season: res[4] || [], balances: res[5] || [],

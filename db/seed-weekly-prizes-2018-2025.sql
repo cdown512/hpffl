@@ -253,3 +253,13 @@ select year, count(*) as prizes, sum(amount) as total,
             then 'ok' else 'MISMATCH' end as verdict
   from weekly_prizes where external_id like 'sheet:%'
  group by year order by year;
+
+-- ─────────── 2003 Team of the Week counts ───────────
+-- The Raw Data sheet's Weekly Prizes tab has 2003 Team of the Week counts that
+-- never made it into seasons.totw (2003 has no Player of the Week counts).
+update seasons s set totw = v.totw
+  from (values ('Eightball', 2), ('Trainwreck', 1), ('Reservoir Dogs', 2), ('Grim Outlook', 2), ('Magnificent 17', 5)) as v(team, totw)
+ where s.year = 2003 and s.franchise_id = coalesce(franchise_by_alias(v.team), (select id from franchises f where f.name = v.team));
+
+select 'seasons.totw 2003' as check, sum(totw) as total, case when sum(totw) = 12 then 'ok' else 'MISMATCH' end as verdict
+  from seasons where year = 2003;

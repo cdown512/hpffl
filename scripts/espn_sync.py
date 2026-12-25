@@ -2,8 +2,9 @@
 """HPFFL — nightly ESPN sync into the Supabase ledger.
 
 Every run:
-  * Acquisition fees: $3 per player added (free agent or waiver claim) on or
-    after CHARGE_ADDS_FROM. Drops are free.
+  * Acquisition fees: $3 per player added (free agent or waiver claim) from
+    NFL kickoff on. Adds between the draft and Week 1 are free, the same as
+    ESPN's Transaction Counter. Drops are free.
   * Trade fees: $3 to each team in a processed (upheld) trade. Vetoed and
     declined trades cost nothing.
 
@@ -20,6 +21,22 @@ Championship game. Bowl and consolation games are not recorded. Scores are
 refreshed on each run, so stat corrections are picked up. A playoff game
 between conferences before the Championship is flagged: that means ESPN's
 bracket needs fixing by hand.
+
+Every run also keeps the rest of the site current for the season:
+  * league_seasons: the season's row (created on the first run of a new season),
+    and its champion once the Championship is final.
+  * seasons: each franchise's record, points for / against, division record,
+    Team / Player of the Week counts, and - as they are decided - division
+    titles (best record in the division after the regular season, Points For
+    breaking ties), playoff record and points, conference and league titles.
+  * team_mvps: each franchise's highest regular-season scorer on its current
+    roster, kept current through the end of the regular season.
+  * franchises.league_seasons: counts the new season once a franchise plays in it.
+
+The season follows the calendar: August through December is that year's
+season, January through July the one before. SEASON overrides it. Adds are free
+until the Thursday after Labor Day (NFL kickoff); CHARGE_ADDS_FROM (an ISO date or
+date-time, Central time) overrides it.
 
 Every row carries an external_id, unique in the database, so re-sending
 everything is harmless: rows already there are skipped. That also makes the
@@ -44,20 +61,49 @@ from collections import defaultdict
 from zoneinfo import ZoneInfo
 
 LEAGUE_ID = int(os.environ.get("ESPN_LEAGUE_ID", "315961"))
-SEASON = int(os.environ.get("SEASON", "2026"))
-# Adds before Week 1 kicks off are free (matches the accounting sheet).
-CHARGE_ADDS_FROM = os.environ.get("CHARGE_ADDS_FROM", f"{SEASON}-09-10")
+TZ = ZoneInfo("America/Chicago")
+
+
+def season_from_calendar(today):
+    """August-December is that year's season; January-July still belongs to last year's."""
+    return today.year if today.month >= 8 else today.year - 1
+
+
+SEASON_FIXED = bool(os.environ.get("SEASON", "").strip())
+SEASON = int(os.environ["SEASON"]) if SEASON_FIXED else season_from_calendar(dt.datetime.now(TZ).date())
+# Adds before Week 1 kicks off are free, matching ESPN's Transaction Counter.
+CHARGE_ADDS_FROM = os.environ.get("CHARGE_ADDS_FROM", "").strip()
+
+
+def nfl_kickoff(year):
+    """The Thursday after Labor Day (the first Monday in September)."""
+    d = dt.date(year, 9, 1)
+    while d.weekday() != 0:
+        d += dt.timedelta(days=1)
+    return d + dt.timedelta(days=3)
+
+
+def adds_charged_from(league=None):
+    """When adds start costing: CHARGE_ADDS_FROM if set, else NFL kickoff (midnight CT)."""
+    if CHARGE_ADDS_FROM:
+        t = dt.datetime.fromisoformat(CHARGE_ADDS_FROM)
+        return t if t.tzinfo else t.replace(tzinfo=TZ)
+    k = nfl_kickoff(SEASON)
+    return dt.datetime(k.year, k.month, k.day, tzinfo=TZ)
 PRIZE_WEEKS = range(1, 15)          # weekly prizes: weeks 1-14
 FEE = 3.0
 PRIZE = 50.0
-TZ = ZoneInfo("America/Chicago")
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://wsvlicolbjwppnamuziw.supabase.co").rstrip("/")
 PUBLIC_KEY = os.environ.get("SUPABASE_PUBLIC_KEY", "sb_publishable_Cf9vGH0Xe04pmN2Z9uXe3A_HhqvwlcR")
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
 
-ESPN = (f"https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/{SEASON}"
-        f"/segments/0/leagues/{LEAGUE_ID}")
+def espn_base(season):
+    return (f"https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/{season}"
+            f"/segments/0/leagues/{LEAGUE_ID}")
+
+
+ESPN = espn_base(SEASON)
 # ESPN wants a browser-like User-Agent. Supabase refuses a secret key on any
 # request that looks like it came from a browser, so it gets a plain one.
 ESPN_UA = "Mozilla/5.0 (HPFFL Archives ledger sync; +https://github.com/cdown512/hpffl)"
@@ -66,7 +112,13 @@ SERVER_UA = "hpffl-espn-sync/1.0 (python-urllib)"
 
 # ───────────────────────── HTTP ─────────────────────────
 
-def http(url, data=None, headers=None, method=None, ua=SERVER_UA):
+class HttpError(Exception):
+    def __init__(self, code, msg):
+        super().__init__(msg)
+        self.code = code
+
+
+def http(url, data=None, headers=None, method=None, ua=SERVER_UA, soft=False):
     body = json.dumps(data).encode() if data is not None else None
     req = urllib.request.Request(url, data=body, method=method or ("POST" if body else "GET"))
     req.add_header("User-Agent", ua)
@@ -80,7 +132,10 @@ def http(url, data=None, headers=None, method=None, ua=SERVER_UA):
             raw = r.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as e:
-        raise SystemExit(f"HTTP {e.code} for {url}\n{e.read().decode(errors='replace')[:800]}")
+        msg = f"HTTP {e.code} for {url}\n{e.read().decode(errors='replace')[:800]}"
+        if soft:
+            raise HttpError(e.code, msg)
+        raise SystemExit(msg)
 
 
 def espn(params):
@@ -133,8 +188,7 @@ def fetch_transactions(last_period):
     return list(seen.values())
 
 
-def fee_rows(txs, teams):
-    cutoff = dt.datetime.fromisoformat(CHARGE_ADDS_FROM).replace(tzinfo=TZ)
+def fee_rows(txs, teams, cutoff):
     rows, free_preseason = [], 0
 
     # Player adds: one fee per added player.
@@ -186,9 +240,8 @@ def ledger_row(teams, espn_team, kind, amount, when, week, ext, desc):
 PLAYOFF_ROUNDS = {1: ("wild_card", "Wild Card"), 2: ("conference", "Championship"), 3: ("championship", "Championship")}
 
 
-def game_rows(teams):
+def game_rows(teams, j):
     """Finished regular-season and playoff games, shaped for the matchups table."""
-    j = espn({"view": ["mTeam", "mSettings", "mMatchupScore"]})
     sched = j["settings"]["scheduleSettings"]
     reg = int(sched["matchupPeriodCount"])
     span = int(sched.get("playoffMatchupPeriodLength") or 1)
@@ -228,14 +281,114 @@ def game_rows(teams):
     return rows, warnings
 
 
-def sb_upsert(table, rows, key):
-    """Insert rows, or update them when their external_id is already there."""
+def sb_upsert(table, rows, key, on="external_id"):
+    """Insert rows, or update the columns sent when the key is already there."""
     if not rows:
         return
     h = sb_headers(key)
     h["Prefer"] = "resolution=merge-duplicates,return=minimal"
     for i in range(0, len(rows), 500):
-        http(f"{SUPABASE_URL}/rest/v1/{table}?on_conflict=external_id", rows[i:i + 500], headers=h)
+        http(f"{SUPABASE_URL}/rest/v1/{table}?on_conflict={on}", rows[i:i + 500], headers=h)
+
+
+# ───────────────────────── season summary ─────────────────────────
+
+def season_rows(teams, league, games, prize_counts):
+    """Each franchise's season so far, shaped for the seasons table.
+
+    Division titles are set once every regular-season game is final; playoff,
+    conference and league results as each round finishes."""
+    sched = league["settings"]["scheduleSettings"]
+    reg = int(sched["matchupPeriodCount"])
+    div_of = {t["id"]: t.get("divisionId") for t in league["teams"]}
+    espn_of = {fid: tid for tid, (fid, _) in teams.items()}
+    acc = {t["id"]: dict(w=0, l=0, t=0, pf=0.0, pa=0.0, dw=0, dl=0, dt=0,
+                         pw=0, pg=0, ppf=0.0, ppa=0.0, conf=False, champ=False, div=False)
+           for t in league["teams"]}
+    reg_games, champion = 0, None
+    for g in games:
+        h, a = espn_of[g["home_franchise_id"]], espn_of[g["away_franchise_id"]]
+        hp, ap = g["home_points"], g["away_points"]
+        for me, op, mine, theirs in ((h, a, hp, ap), (a, h, ap, hp)):
+            r = acc[me]
+            res = "w" if mine > theirs else ("l" if mine < theirs else "t")
+            if g["kind"] == "regular":
+                r[res] += 1
+                r["pf"] += mine
+                r["pa"] += theirs
+                if div_of.get(me) is not None and div_of.get(me) == div_of.get(op):
+                    r["d" + res] += 1
+            else:
+                r["pg"] += 1
+                r["ppf"] += mine
+                r["ppa"] += theirs
+                if res == "w":
+                    r["pw"] += 1
+                    if g["round_order"] == 2:
+                        r["conf"] = True
+                    if g["round_order"] == 3:
+                        r["champ"] = True
+                        champion = g["home_franchise_id"] if me == h else g["away_franchise_id"]
+        if g["kind"] == "regular":
+            reg_games += 1
+
+    reg_done = reg_games >= reg * len(league["teams"]) // 2
+    if reg_done:
+        best = {}
+        for tid, r in acc.items():
+            n = r["w"] + r["l"] + r["t"]
+            key = ((r["w"] + 0.5 * r["t"]) / n if n else 0, r["pf"])
+            d = div_of.get(tid)
+            if d is not None and (d not in best or key > best[d][0]):
+                best[d] = (key, tid)
+        for _, tid in best.values():
+            acc[tid]["div"] = True
+
+    stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    rows = []
+    for tid, r in acc.items():
+        if tid not in teams:
+            raise SystemExit(f"ESPN team {tid} is not in espn_teams — add it and re-run.")
+        fid = teams[tid][0]
+        rows.append({
+            "franchise_id": fid, "year": SEASON, "era": "espn",
+            "w": r["w"], "l": r["l"], "t": r["t"], "pf": round(r["pf"], 2), "pa": round(r["pa"], 2),
+            "dw": r["dw"], "dl": r["dl"], "dt": r["dt"], "div": r["div"],
+            "pw": r["pw"], "pg": r["pg"], "ppf": round(r["ppf"], 2), "ppa": round(r["ppa"], 2),
+            "conf": r["conf"], "champ": r["champ"],
+            "potw": prize_counts.get((fid, "potw"), 0), "totw": prize_counts.get((fid, "totw"), 0),
+            "updated_at": stamp, "_team": tid,
+        })
+    return rows, reg, reg_done, champion
+
+
+def mvp_rows(teams, league, latest, reg):
+    """Each roster's top regular-season scorer. Season totals from ESPN, less any
+    playoff week it lists; kept current through the week after the regular season,
+    then left as they are."""
+    if latest > reg + 1:
+        return []
+    rows = []
+    for t in league["teams"]:
+        best = None
+        for e in (t.get("roster") or {}).get("entries") or []:
+            p = (e.get("playerPoolEntry") or {}).get("player") or {}
+            season = post = 0.0
+            for st in p.get("stats") or []:
+                if st.get("seasonId") != SEASON or st.get("statSourceId") != 0:
+                    continue
+                if st.get("statSplitTypeId") == 0:
+                    season = float(st.get("appliedTotal") or 0)
+                elif st.get("statSplitTypeId") == 1 and (st.get("scoringPeriodId") or 0) > reg:
+                    post += float(st.get("appliedTotal") or 0)
+            pts = round(season - post, 1)
+            if best is None or pts > best[0]:
+                best = (pts, p.get("fullName"), p.get("id"))
+        if best and best[1] and t["id"] in teams:
+            rows.append({"year": SEASON, "franchise_id": teams[t["id"]][0], "player": best[1], "points": best[0],
+                         "espn_player_id": best[2], "source": "espn", "external_id": f"espn:{SEASON}:mvp:t{t['id']}",
+                         "_team": t["id"]})
+    return rows
 
 
 # ───────────────────────── weekly prizes ─────────────────────────
@@ -319,6 +472,22 @@ def record_run(key):
     http(f"{SUPABASE_URL}/rest/v1/sync_status?on_conflict=job", [row], headers=h)
 
 
+def count_league_season(key, franchise_ids):
+    """Add this season to each playing franchise's league_seasons count, once."""
+    if not franchise_ids:
+        return
+    ids = ",".join(franchise_ids)
+    rows = sb_get(f"franchises?select=id,league_seasons,league_seasons_through&id=in.({ids})", key) or []
+    h = sb_headers(key)
+    h["Prefer"] = "return=minimal"
+    for f in rows:
+        through = f.get("league_seasons_through")
+        if through is None or through >= SEASON:
+            continue
+        patch = {"league_seasons": (f.get("league_seasons") or 0) + 1, "league_seasons_through": SEASON}
+        http(f"{SUPABASE_URL}/rest/v1/franchises?id=eq.{f['id']}", patch, headers=h, method="PATCH")
+
+
 def clean(rows):
     return [{k: v for k, v in r.items() if not k.startswith("_")} for r in rows]
 
@@ -333,13 +502,28 @@ def main():
         raise SystemExit("SUPABASE_SERVICE_KEY is not set (use --dry-run to test without it).")
     key = SERVICE_KEY or PUBLIC_KEY
 
+    global SEASON, ESPN
     teams = load_team_map(key)
-    status = espn({"view": "mStatus"}).get("status") or {}
+    views = {"view": ["mStatus", "mTeam", "mSettings", "mMatchupScore", "mRoster"]}
+    try:
+        league = http(f"{ESPN}?{urllib.parse.urlencode(views, doseq=True)}", ua=ESPN_UA, soft=True)
+    except HttpError as e:
+        # A new season ESPN hasn't opened yet (the league renews before the draft):
+        # stay on the last one until it does.
+        if SEASON_FIXED or e.code not in (400, 404):
+            raise SystemExit(str(e))
+        print(f"ESPN has no {SEASON} season for league {LEAGUE_ID} yet; staying on {SEASON - 1}.")
+        SEASON -= 1
+        ESPN = espn_base(SEASON)
+        league = espn(views)
+    status = league.get("status") or {}
     latest = int(status.get("latestScoringPeriod") or 1)
-    print(f"ESPN league {LEAGUE_ID}, {SEASON}: latest scoring period {latest}")
+    cutoff = adds_charged_from(league)
+    print(f"ESPN league {LEAGUE_ID}, {SEASON}: latest scoring period {latest} "
+          f"(adds charged from {cutoff:%Y-%m-%d %H:%M} CT{'' if CHARGE_ADDS_FROM else ', NFL kickoff'})")
 
-    fees, free_pre = fee_rows(fetch_transactions(latest + 1), teams)
-    games, game_warnings = game_rows(teams)
+    fees, free_pre = fee_rows(fetch_transactions(latest + 1), teams, cutoff)
+    games, game_warnings = game_rows(teams, league)
 
     prizes, prize_ledger = [], []
     prize_day = dt.datetime.now(TZ).weekday() not in (1, 2)   # not Tuesday / Wednesday
@@ -363,7 +547,7 @@ def main():
         tot[r["_team"]]["trades" if r["kind"] == "trade_fee" else "acq"] += r["amount"]
     for r in prize_ledger:
         tot[r["_team"]]["weekly"] += -r["amount"]
-    print(f"\nFees found: {len(fees)} rows  ({free_pre} pre-season adds before {CHARGE_ADDS_FROM} not charged)")
+    print(f"\nFees found: {len(fees)} rows  ({free_pre} adds before {cutoff:%Y-%m-%d %H:%M} CT not charged)")
     print(f"Weekly prizes to award: {len(prizes)} rows, weeks {sorted({p['week'] for p in prizes}) or '-'}\n")
     print(f"{'Team':<26}{'Trades':>9}{'Acquired':>10}{'Weekly':>9}")
     for t in sorted(tot, key=lambda t: teams[t][1]):
@@ -383,15 +567,43 @@ def main():
     for w in game_warnings:
         print("  WARNING:", w)
 
+    # ── season summary ──
+    counts = defaultdict(float)
+    for r in (sb_get(f"weekly_prizes?select=franchise_id,prize,share&year=eq.{SEASON}", key) or []) + prizes:
+        counts[(r["franchise_id"], r["prize"])] += float(r.get("share") or 0)
+    seasons, reg, reg_done, champion = season_rows(teams, league, games, counts)
+    mvps = mvp_rows(teams, league, latest, reg)
+    league_row = {"year": SEASON, "era": "espn", "teams": len(league["teams"]), "games": reg}
+    if champion:
+        league_row["champ_franchise_id"] = champion
+    any_games = any(g["kind"] == "regular" for g in games)
+    mvp_of = {m["_team"]: m for m in mvps}
+    print(f"\nStandings{' (final regular season)' if reg_done else ''}:")
+    print(f"{'Team':<26}{'W-L-T':>8}{'PF':>9}{'PA':>9}{'Div':>7}  {'Titles':<16}{'POTW':>5}{'TOTW':>5}  MVP")
+    for r in sorted(seasons, key=lambda r: (-(r["w"] + 0.5 * r["t"]), -r["pf"])):
+        titles = " ".join(k for k in ("div", "conf", "champ") if r[k]) + (f" PO {r['pw']}-{r['pg'] - r['pw']}" if r["pg"] else "")
+        m = mvp_of.get(r["_team"])
+        print(f"{teams[r['_team']][1]:<26}{r['w']}-{r['l']}-{r['t']:<4}{r['pf']:>9.1f}{r['pa']:>9.1f}"
+              f"{str(r['dw']) + '-' + str(r['dl']) + '-' + str(r['dt']):>7}  {titles:<16}{r['potw']:>5g}{r['totw']:>5g}  "
+              f"{(m['player'] + ' ' + str(m['points'])) if m else '(kept)'}")
+    if champion:
+        print("Champion:", next(n for f, n in teams.values() if f == champion))
+
     if a.dry_run:
         print("\nDry run: nothing written.")
         return
 
+    # The season's league row first: everything else refers to it.
+    sb_upsert("league_seasons", [league_row], key, on="year")
     # Fees and prizes already in the database are skipped by external_id.
     sb_insert("ledger_entries", clean(fees), key)
     sb_insert("weekly_prizes", clean(prizes), key)
     sb_insert("ledger_entries", clean(prize_ledger), key)
     sb_upsert("matchups", games, key)
+    if any_games:
+        sb_upsert("seasons", clean(seasons), key, on="franchise_id,year")
+        sb_upsert("team_mvps", clean(mvps), key)
+        count_league_season(key, [r["franchise_id"] for r in seasons if r["w"] + r["l"] + r["t"] > 0])
     record_run(key)
     print("\nWritten. Rows that were already there were skipped.")
 
