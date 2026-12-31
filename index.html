@@ -1717,7 +1717,7 @@ class Component extends DCLogic {
     const rules = 'Prize: $20 a week 2003–2005, $25 2006–2013, $50 since 2014. Regular season: 12 weeks through 2020, 13 in 2021–2022, 14 since 2023.';
     let note = '';
     if (year == null) {
-      note = 'Weekly prizes began with the 2003 Fanstar season. ' + rules + ' Not on record: ' + (none.length ? 'any weekly prizes for ' + ranges(none) : 'nothing') + (noP.length ? '; Player of the Week for ' + ranges(noP) : '') + '. Weekly winners, points and players are on record from ' + firstDetail + '; earlier seasons have prize counts only, so dollar totals cover the seasons on record.';
+      note = 'Available weekly prize data begins with the 2003 Fanstar season. ' + rules + ' Not on record: ' + (none.length ? 'any weekly prizes for ' + ranges(none) : 'nothing') + (noP.length ? '; Player of the Week for ' + ranges(noP) : '') + '. Weekly winners, points and players are on record from ' + firstDetail + '; earlier seasons have prize counts only, so dollar totals cover the seasons on record.';
     } else if (!sYr.detail) {
       note = !sYr.t && !sYr.p ? 'No weekly prize records exist for ' + year + '.'
         : (!sYr.p ? year + ': Team of the Week counts only — Player of the Week was not recorded, and weekly winners and points are not on record.'
