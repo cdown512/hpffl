@@ -29,6 +29,12 @@ Every run also keeps the rest of the site current for the season:
     Team / Player of the Week counts, and - as they are decided - division
     titles (best record in the division after the regular season, Points For
     breaking ties), playoff record and points, conference and league titles.
+    Playoff stats count only Wild Card, Conference Championship and Championship
+    games, so a team stops adding playoff points once it is eliminated.
+    The two final-week bowls are recorded as appearances and results only (no
+    playoff record or points): the Miss Lilly Bowl (the two Conference
+    Championship losers) and the Chihuahua Bowl (the losers'-bracket game that
+    includes the team with the worst regular-season record).
   * team_mvps: each franchise's highest regular-season scorer on its current
     roster, kept current through the end of the regular season.
   * franchises.league_seasons: counts the new season once a franchise plays in it.
@@ -303,8 +309,10 @@ def season_rows(teams, league, games, prize_counts):
     div_of = {t["id"]: t.get("divisionId") for t in league["teams"]}
     espn_of = {fid: tid for tid, (fid, _) in teams.items()}
     acc = {t["id"]: dict(w=0, l=0, t=0, pf=0.0, pa=0.0, dw=0, dl=0, dt=0,
-                         pw=0, pg=0, ppf=0.0, ppa=0.0, conf=False, champ=False, div=False)
+                         pw=0, pg=0, ppf=0.0, ppa=0.0, conf=False, champ=False, div=False,
+                         mlw=0, mla=0, cbl=0, cba=0)
            for t in league["teams"]}
+    conf_losers = set()
     reg_games, champion = 0, None
     for g in games:
         h, a = espn_of[g["home_franchise_id"]], espn_of[g["away_franchise_id"]]
@@ -322,6 +330,8 @@ def season_rows(teams, league, games, prize_counts):
                 r["pg"] += 1
                 r["ppf"] += mine
                 r["ppa"] += theirs
+                if res == "l" and g["round_order"] == 2:
+                    conf_losers.add(me)
                 if res == "w":
                     r["pw"] += 1
                     if g["round_order"] == 2:
@@ -344,6 +354,33 @@ def season_rows(teams, league, games, prize_counts):
         for _, tid in best.values():
             acc[tid]["div"] = True
 
+    # Bowls, in the final playoff week. Not playoff games: appearances and results only.
+    bowls = []
+    span = int(sched.get("playoffMatchupPeriodLength") or 1)
+    final_mp = reg + 3 * span
+    worst = None
+    if reg_done:
+        worst = min(acc, key=lambda tid: ((acc[tid]["w"] + 0.5 * acc[tid]["t"]) / max(1, acc[tid]["w"] + acc[tid]["l"] + acc[tid]["t"]), acc[tid]["pf"]))
+    for m in league.get("schedule") or []:
+        h, a = m.get("home"), m.get("away")
+        if m.get("matchupPeriodId") != final_mp or not h or not a:
+            continue
+        ids, tier = {h["teamId"], a["teamId"]}, m.get("playoffTierType")
+        if tier == "WINNERS_CONSOLATION_LADDER" and len(conf_losers) == 2 and ids == conf_losers:
+            bowl, att, res = "Miss Lilly Bowl", "mla", "mlw"
+        elif tier == "LOSERS_CONSOLATION_LADDER" and worst in ids:
+            bowl, att, res = "Chihuahua Bowl", "cba", "cbl"
+        else:
+            continue
+        for tid in ids:
+            acc[tid][att] = 1
+        w = m.get("winner")
+        decided = w in ("HOME", "AWAY")
+        if decided:
+            win, lose = (h["teamId"], a["teamId"]) if w == "HOME" else (a["teamId"], h["teamId"])
+            acc[win if res == "mlw" else lose][res] = 1
+        bowls.append((bowl, h["teamId"], a["teamId"], w if decided else None))
+
     stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     rows = []
     for tid, r in acc.items():
@@ -356,10 +393,11 @@ def season_rows(teams, league, games, prize_counts):
             "dw": r["dw"], "dl": r["dl"], "dt": r["dt"], "div": r["div"],
             "pw": r["pw"], "pg": r["pg"], "ppf": round(r["ppf"], 2), "ppa": round(r["ppa"], 2),
             "conf": r["conf"], "champ": r["champ"],
+            "mlw": r["mlw"], "mla": r["mla"], "cbl": r["cbl"], "cba": r["cba"],
             "potw": prize_counts.get((fid, "potw"), 0), "totw": prize_counts.get((fid, "totw"), 0),
             "updated_at": stamp, "_team": tid,
         })
-    return rows, reg, reg_done, champion
+    return rows, reg, reg_done, champion, bowls
 
 
 def mvp_rows(teams, league, latest, reg):
@@ -571,7 +609,7 @@ def main():
     counts = defaultdict(float)
     for r in (sb_get(f"weekly_prizes?select=franchise_id,prize,share&year=eq.{SEASON}", key) or []) + prizes:
         counts[(r["franchise_id"], r["prize"])] += float(r.get("share") or 0)
-    seasons, reg, reg_done, champion = season_rows(teams, league, games, counts)
+    seasons, reg, reg_done, champion, bowls = season_rows(teams, league, games, counts)
     mvps = mvp_rows(teams, league, latest, reg)
     league_row = {"year": SEASON, "era": "espn", "teams": len(league["teams"]), "games": reg}
     if champion:
@@ -588,6 +626,9 @@ def main():
               f"{(m['player'] + ' ' + str(m['points'])) if m else '(kept)'}")
     if champion:
         print("Champion:", next(n for f, n in teams.values() if f == champion))
+    for bowl, bh, ba, bw in bowls:
+        result = "not final yet" if not bw else (teams[bh if bw == "HOME" else ba][1] + " won")
+        print(f"{bowl}: {teams[bh][1]} vs {teams[ba][1]} - {result}")
 
     if a.dry_run:
         print("\nDry run: nothing written.")
