@@ -35,6 +35,10 @@ Every run also keeps the rest of the site current for the season:
     playoff record or points): the Miss Lilly Bowl (the two Conference
     Championship losers) and the Chihuahua Bowl (the losers'-bracket game that
     includes the team with the worst regular-season record).
+  * Season-end prize money, into the ledger as each final-week game goes final:
+    1st and 2nd place to the Championship winner and loser, 3rd and 4th to the
+    Miss Lilly Bowl winner and loser (amounts from league_fees for the season),
+    and the Chihuahua Bowl winner's transaction fees (adds + trades) waived.
   * team_mvps: each franchise's highest regular-season scorer on its current
     roster, kept current through the end of the regular season.
   * franchises.league_seasons: counts the new season once a franchise plays in it.
@@ -400,6 +404,50 @@ def season_rows(teams, league, games, prize_counts):
     return rows, reg, reg_done, champion, bowls
 
 
+PLACE_DEFAULTS = {"1st place": 1700.0, "2nd place": 800.0, "3rd place": 350.0, "4th place": 150.0}
+
+
+def place_amounts(key):
+    """Playoff prize amounts in force for SEASON, from league_fees (falls back to today's)."""
+    out = dict(PLACE_DEFAULTS)
+    rows = sb_get("league_fees?select=label,amount,effective_from,effective_to&kind=eq.playoff_prize", key) or []
+    for r in rows:
+        lo, hi = r.get("effective_from") or 0, r.get("effective_to") or 9999
+        if lo <= SEASON <= hi and r.get("label") in out:
+            out[r["label"]] = float(r["amount"])
+    return out
+
+
+def playoff_prize_rows(teams, games, bowls, fees, amounts):
+    """Season-end prize ledger rows for every final-week result that is in."""
+    espn_of = {fid: tid for tid, (fid, _) in teams.items()}
+    rows = []
+
+    def add(place, tid, amount, desc):
+        rows.append({"year": SEASON, "franchise_id": teams[tid][0], "kind": "playoff_prize",
+                     "amount": -round(amount, 2), "description": desc,
+                     "occurred_on": dt.datetime.now(TZ).date().isoformat(),
+                     "source": "espn-sync", "external_id": f"espn:{SEASON}:playoff-prize:{place}", "_team": tid})
+
+    for g in games:
+        if g["kind"] == "playoff" and g["round_order"] == 3 and g["home_points"] != g["away_points"]:
+            h, a = espn_of[g["home_franchise_id"]], espn_of[g["away_franchise_id"]]
+            win, lose = (h, a) if g["home_points"] > g["away_points"] else (a, h)
+            add("1st", win, amounts["1st place"], f"{SEASON} HPFFL Champion — 1st place prize")
+            add("2nd", lose, amounts["2nd place"], f"{SEASON} runner-up — 2nd place prize")
+    for bowl, h, a, w in bowls:
+        if not w:
+            continue
+        win, lose = (h, a) if w == "HOME" else (a, h)
+        if bowl == "Miss Lilly Bowl":
+            add("3rd", win, amounts["3rd place"], f"{SEASON} 3rd place prize")
+            add("4th", lose, amounts["4th place"], f"{SEASON} 4th place prize")
+        elif bowl == "Chihuahua Bowl":
+            waived = sum(f["amount"] for f in fees if f["_team"] == win)
+            add("chihuahua", win, waived, f"Chihuahua Bowl winner — transaction fees waived (${waived:,.0f})")
+    return rows
+
+
 def mvp_rows(teams, league, latest, reg):
     """Each roster's top regular-season scorer. Season totals from ESPN, less any
     playoff week it lists; kept current through the week after the regular season,
@@ -611,6 +659,7 @@ def main():
         counts[(r["franchise_id"], r["prize"])] += float(r.get("share") or 0)
     seasons, reg, reg_done, champion, bowls = season_rows(teams, league, games, counts)
     mvps = mvp_rows(teams, league, latest, reg)
+    season_prizes = playoff_prize_rows(teams, games, bowls, fees, place_amounts(key))
     league_row = {"year": SEASON, "era": "espn", "teams": len(league["teams"]), "games": reg}
     if champion:
         league_row["champ_franchise_id"] = champion
@@ -629,6 +678,8 @@ def main():
     for bowl, bh, ba, bw in bowls:
         result = "not final yet" if not bw else (teams[bh if bw == "HOME" else ba][1] + " won")
         print(f"{bowl}: {teams[bh][1]} vs {teams[ba][1]} - {result}")
+    for r in season_prizes:
+        print(f"  Prize: {teams[r['_team']][1]:<24} ${-r['amount']:>9,.2f}  {r['description']}")
 
     if a.dry_run:
         print("\nDry run: nothing written.")
@@ -644,6 +695,7 @@ def main():
     if any_games:
         sb_upsert("seasons", clean(seasons), key, on="franchise_id,year")
         sb_upsert("team_mvps", clean(mvps), key)
+        sb_upsert("ledger_entries", clean(season_prizes), key)
         count_league_season(key, [r["franchise_id"] for r in seasons if r["w"] + r["l"] + r["t"] > 0])
     record_run(key)
     print("\nWritten. Rows that were already there were skipped.")

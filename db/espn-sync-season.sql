@@ -8,6 +8,7 @@
 --                   division / conference / league titles and playoff record as they are decided
 --   team_mvps       each roster's top regular-season scorer
 --   franchises      league_seasons, counting the new season once a franchise plays in it
+--   ledger_entries  1st-4th place prizes and the Chihuahua Bowl winner's fee waiver
 
 begin;
 
@@ -21,7 +22,9 @@ update franchises
 -- What the sync's service_role key may write.
 grant select, insert, update on league_seasons, seasons to service_role;
 grant select, insert, update on team_mvps, matchups to service_role;
-grant select on weekly_prizes to service_role;
+grant select on weekly_prizes, league_fees to service_role;
+-- Season-end prizes are upserted (a re-run can correct one), so the sync may also update ledger rows.
+grant select, insert, update on ledger_entries to service_role;
 grant update (league_seasons, league_seasons_through) on franchises to service_role;
 
 commit;
